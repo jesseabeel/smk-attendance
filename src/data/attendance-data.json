@@ -4434,7 +4434,33 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 8:00 AM",
+          "elem": 16,
+          "prek": 9,
+          "nursery": 6,
+          "volunteer": 30,
+          "staff": 10
+        },
+        {
+          "name": "Sun 9:30 AM",
+          "elem": 39,
+          "prek": 26,
+          "nursery": 20,
+          "volunteer": 56,
+          "staff": 10
+        },
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 55,
+          "prek": 36,
+          "nursery": 22,
+          "volunteer": 66,
+          "staff": 10
+        }
+      ]
     },
     {
       "sunday": "2021-04-11",
@@ -10185,7 +10211,33 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 8:00 AM",
+          "elem": 15,
+          "prek": 16,
+          "nursery": 17,
+          "volunteer": 29,
+          "staff": 10
+        },
+        {
+          "name": "Sun 9:30 AM",
+          "elem": 52,
+          "prek": 39,
+          "nursery": 39,
+          "volunteer": 69,
+          "staff": 10
+        },
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 80,
+          "prek": 27,
+          "nursery": 25,
+          "volunteer": 51,
+          "staff": 10
+        }
+      ]
     },
     {
       "sunday": "2022-04-24",
@@ -13793,7 +13845,17 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 17,
+          "volunteer": 17,
+          "staff": 0
+        }
+      ]
     },
     {
       "sunday": "2022-12-25",
@@ -13924,7 +13986,41 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sat 2:00 PM (Christmas Eve)",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 13,
+          "volunteer": 5,
+          "staff": 3
+        },
+        {
+          "name": "Sat 4:00 PM (Christmas Eve)",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 20,
+          "volunteer": 6,
+          "staff": 1
+        },
+        {
+          "name": "Sat 6:00 PM (Christmas Eve)",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 7,
+          "volunteer": 2,
+          "staff": 0
+        },
+        {
+          "name": "Sun 10:00 AM (Christmas Day)",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 6,
+          "volunteer": 3,
+          "staff": 1
+        }
+      ]
     },
     {
       "sunday": "2023-01-01",
@@ -15551,7 +15647,33 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 8:00 AM",
+          "elem": 61,
+          "prek": 32,
+          "nursery": 12,
+          "volunteer": 56,
+          "staff": 10
+        },
+        {
+          "name": "Sun 9:30 AM",
+          "elem": 140,
+          "prek": 94,
+          "nursery": 55,
+          "volunteer": 82,
+          "staff": 10
+        },
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 150,
+          "prek": 74,
+          "nursery": 43,
+          "volunteer": 65,
+          "staff": 10
+        }
+      ]
     },
     {
       "sunday": "2023-04-16",
@@ -19271,7 +19393,17 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 25,
+          "volunteer": 21,
+          "staff": 0
+        }
+      ]
     },
     {
       "sunday": "2023-12-24",
@@ -19385,7 +19517,25 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 18,
+          "volunteer": 10,
+          "staff": 0
+        },
+        {
+          "name": "Sun 1:00 PM",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 10,
+          "volunteer": 5,
+          "staff": 0
+        }
+      ]
     },
     {
       "sunday": "2023-12-31",
@@ -19493,7 +19643,17 @@
       "outlier": false,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 0,
+          "prek": 0,
+          "nursery": 36,
+          "volunteer": 15,
+          "staff": 0
+        }
+      ]
     },
     {
       "sunday": "2024-01-07",
@@ -20888,7 +21048,33 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 8:00 AM",
+          "elem": 49,
+          "prek": 20,
+          "nursery": 17,
+          "volunteer": 46,
+          "staff": 12
+        },
+        {
+          "name": "Sun 9:30 AM",
+          "elem": 127,
+          "prek": 65,
+          "nursery": 62,
+          "volunteer": 70,
+          "staff": 12
+        },
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 198,
+          "prek": 73,
+          "nursery": 29,
+          "volunteer": 58,
+          "staff": 12
+        }
+      ]
     },
     {
       "sunday": "2024-04-07",
@@ -26818,7 +27004,33 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 8:00 AM",
+          "elem": 74,
+          "prek": 23,
+          "nursery": 16,
+          "volunteer": 48,
+          "staff": 15
+        },
+        {
+          "name": "Sun 9:30 AM",
+          "elem": 165,
+          "prek": 84,
+          "nursery": 64,
+          "volunteer": 77,
+          "staff": 15
+        },
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 184,
+          "prek": 71,
+          "nursery": 32,
+          "volunteer": 65,
+          "staff": 15
+        }
+      ]
     },
     {
       "sunday": "2025-04-27",
@@ -32216,7 +32428,33 @@
       "outlier": true,
       "counted": true,
       "threes": 0,
-      "threesRooms": 0
+      "threesRooms": 0,
+      "extraServices": [
+        {
+          "name": "Sun 8:00 AM",
+          "elem": 59,
+          "prek": 28,
+          "nursery": 23,
+          "volunteer": 60,
+          "staff": 12
+        },
+        {
+          "name": "Sun 9:30 AM",
+          "elem": 153,
+          "prek": 72,
+          "nursery": 51,
+          "volunteer": 79,
+          "staff": 12
+        },
+        {
+          "name": "Sun 11:00 AM",
+          "elem": 187,
+          "prek": 60,
+          "nursery": 35,
+          "volunteer": 65,
+          "staff": 12
+        }
+      ]
     },
     {
       "sunday": "2026-04-12",

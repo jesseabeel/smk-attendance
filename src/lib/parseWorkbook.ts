@@ -7,11 +7,13 @@ import {
   emptySlice,
   type Anomaly,
   type Dataset,
+  type ExtraService,
   type Memo,
   type ServiceKey,
   type Slice,
   type Weekend,
 } from "./types";
+import { compareServiceNames } from "./services";
 
 const OFFICIAL = new Set(["Kids Elem", "Kids PreK", "Kids Nursery", "Volunteer", "Staff"]);
 
@@ -97,6 +99,7 @@ interface Bucket {
   fills: Set<string>;
   services: Record<ServiceKey, Slice>;
   otherNames: Set<string>;
+  named: Map<string, Slice>;
   memo: Memo;
   yearFromSheet: number | null;
   monthFromSheet: number | null;
@@ -116,6 +119,7 @@ function freshBucket(): Bucket {
       other: emptySlice(),
     },
     otherNames: new Set(),
+    named: new Map(),
     memo: emptyMemo(),
     yearFromSheet: null,
     monthFromSheet: null,
@@ -140,6 +144,7 @@ function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
     ? dayBefore
     : (saturdayCandidate[0] ?? (weekday(sunday) === 0 ? null : null));
 
+  const extraServices = extraServicesFrom(bucket);
   const weekend: Weekend = {
     sunday,
     saturday,
@@ -154,7 +159,8 @@ function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
     volunteer,
     staff,
     services,
-    otherServiceNames: [...bucket.otherNames].sort(),
+    otherServiceNames: [...bucket.otherNames].sort(compareServiceNames),
+    ...(extraServices.length ? { extraServices } : {}),
     memo: bucket.memo,
     events: [...bucket.events].filter(Boolean).sort(),
     notes: [...bucket.notes].filter(Boolean).slice(0, 8),
@@ -258,19 +264,24 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
     }
 
     const key = serviceKey(serviceName);
-    if (key === "other" && serviceName) bucket.otherNames.add(serviceName);
-    const slice = bucket.services[key];
-    if (category === "Kids Elem") slice.elem += count;
-    else if (category === "Kids PreK") slice.prek += count;
-    else if (category === "Kids Nursery") slice.nursery += count;
-    else if (category === "Volunteer") {
-      slice.volunteer += count;
-      addVolunteer(slice, section, role, count);
-    } else if (category === "Staff") slice.staff += count;
+    const targets = [bucket.services[key]];
+    if (key === "other" && serviceName) {
+      bucket.otherNames.add(serviceName);
+      targets.push(namedSlice(bucket, serviceName));
+    }
+    for (const slice of targets) {
+      if (category === "Kids Elem") slice.elem += count;
+      else if (category === "Kids PreK") slice.prek += count;
+      else if (category === "Kids Nursery") slice.nursery += count;
+      else if (category === "Volunteer") {
+        slice.volunteer += count;
+        addVolunteer(slice, section, role, count);
+      } else if (category === "Staff") slice.staff += count;
 
-    if (category.startsWith("Kids") && isThreesRoom(room)) {
-      slice.threes += count;
-      if (isNumberedThreesRoom(room)) slice.threesRooms += count;
+      if (category.startsWith("Kids") && isThreesRoom(room)) {
+        slice.threes += count;
+        if (isNumberedThreesRoom(room)) slice.threesRooms += count;
+      }
     }
   }
 
@@ -603,19 +614,24 @@ function addWeeklyCount(
   label: string,
   count: number,
 ) {
-  const slice = bucket.services[column.key];
   const role = column.roles.get(col) ?? "child";
-  if (column.key === "other") bucket.otherNames.add(column.name);
+  const slices = [bucket.services[column.key]];
+  if (column.key === "other" && column.name) {
+    bucket.otherNames.add(column.name);
+    slices.push(namedSlice(bucket, column.name));
+  }
 
   if (section === "staff") {
-    slice.staff += count;
+    for (const slice of slices) slice.staff += count;
     return;
   }
   if (section === "checkin") {
-    slice.volunteer += count;
-    if (role === "student") slice.volStudent += count;
-    else slice.volAdult += count;
-    slice.volCheckin += count;
+    for (const slice of slices) {
+      slice.volunteer += count;
+      if (role === "student") slice.volStudent += count;
+      else slice.volAdult += count;
+      slice.volCheckin += count;
+    }
     return;
   }
   if (section === "elevate") {
@@ -637,23 +653,52 @@ function addWeeklyCount(
   }
 
   if (role === "staff") {
-    slice.staff += count;
+    for (const slice of slices) slice.staff += count;
     return;
   }
   if (role === "student" || role === "adult") {
-    slice.volunteer += count;
     const sectionLabel = section === "nursery" ? "Nursery" : section === "prek" ? "Preschool" : "Elementary";
-    addVolunteer(slice, sectionLabel, role === "student" ? "Student Volunteer" : "Adult Volunteer", count);
+    for (const slice of slices) {
+      slice.volunteer += count;
+      addVolunteer(slice, sectionLabel, role === "student" ? "Student Volunteer" : "Adult Volunteer", count);
+    }
     return;
   }
 
-  if (section === "nursery") slice.nursery += count;
-  else if (section === "prek") slice.prek += count;
-  else slice.elem += count;
-  if (isThreesRoom(label)) {
-    slice.threes += count;
-    if (isNumberedThreesRoom(label)) slice.threesRooms += count;
+  for (const slice of slices) {
+    if (section === "nursery") slice.nursery += count;
+    else if (section === "prek") slice.prek += count;
+    else slice.elem += count;
+    if (isThreesRoom(label)) {
+      slice.threes += count;
+      if (isNumberedThreesRoom(label)) slice.threesRooms += count;
+    }
   }
+}
+
+function namedSlice(bucket: Bucket, name: string): Slice {
+  const existing = bucket.named.get(name);
+  if (existing) return existing;
+  const slice = emptySlice();
+  bucket.named.set(name, slice);
+  return slice;
+}
+
+function extraServicesFrom(bucket: Bucket): ExtraService[] {
+  const rows: ExtraService[] = [];
+  for (const [name, slice] of bucket.named) {
+    const total = slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff;
+    if (total <= 0) continue;
+    rows.push({
+      name,
+      elem: slice.elem,
+      prek: slice.prek,
+      nursery: slice.nursery,
+      volunteer: slice.volunteer,
+      staff: slice.staff,
+    });
+  }
+  return rows.sort((a, b) => compareServiceNames(a.name, b.name));
 }
 
 export function parseWorkbookBytes(data: ArrayBuffer | Uint8Array, fileName: string): WorkbookParse {

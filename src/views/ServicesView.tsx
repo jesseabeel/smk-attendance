@@ -5,24 +5,28 @@ import { Card, Eyebrow } from "../components/ui";
 import { useApp } from "../context/AppState";
 import { formatWeekend } from "../lib/dates";
 import { deltaClass, formatDelta, formatInt, formatRatio } from "../lib/format";
-import { applyTrend, average, kidVolunteerRatio, lastN } from "../lib/metrics";
+import { applyRange, applyTrend, average, kidVolunteerRatio, lastN } from "../lib/metrics";
+import { extraHeadcount, extraKids, listExtraServices, sliceHeadcount, sliceKids } from "../lib/services";
 import { SERVICE_LABELS, type ServiceKey, type Weekend } from "../lib/types";
 
 const KEYS = ["sat5", "sun9", "sun1045"] as const;
 const COLORS: Record<ServiceKey, string> = { sat5: "#D97706", sun9: "#0D9488", sun1045: "#0F4C81", other: "#94A3B8" };
 
 function kids(weekend: Weekend, key: ServiceKey): number {
-  const slice = weekend.services[key];
-  return slice.elem + slice.prek + slice.nursery;
+  return sliceKids(weekend.services[key]);
 }
 function total(weekend: Weekend, key: ServiceKey): number {
-  const slice = weekend.services[key];
-  return kids(weekend, key) + slice.volunteer + slice.staff;
+  return sliceHeadcount(weekend.services[key]);
 }
 
 export function ServicesView() {
   const { dataset, filters } = useApp();
   const trend = useMemo(() => applyTrend(dataset.weekends, filters), [dataset, filters]);
+  const ranged = useMemo(() => applyRange(dataset.weekends, filters), [dataset, filters]);
+  const holidayWeekends = useMemo(
+    () => [...ranged].reverse().filter((weekend) => listExtraServices(weekend).length > 0),
+    [ranged],
+  );
   const recent = lastN(trend, 12);
   const priorYear = recent.at(-1)?.year;
   const prior = trend.filter((weekend) => weekend.year === (priorYear ?? 0) - 1 && recent.some((item) => item.weekOfYear === weekend.weekOfYear));
@@ -37,6 +41,7 @@ export function ServicesView() {
       point[`${key}Total`] = total(weekend, key);
     }
     point.other = kids(weekend, "other");
+    point.otherTotal = total(weekend, "other");
     return point;
   });
 
@@ -68,9 +73,61 @@ export function ServicesView() {
         <Eyebrow>Services and capacity</Eyebrow>
         <h2 className="mt-1 font-serif text-3xl text-ink sm:text-4xl">Three hours, one ministry</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate">
-          Saturday 5:00, Sunday 9:00, and Sunday 10:45. Easter and a few holiday weekends used extra service times; those stay in the official total and show up as “other” when they carry children. The category filter does not hide a service here — this page is the comparison.
+          Saturday 5:00, Sunday 9:00, and Sunday 10:45. Easter and a few holiday weekends replaced those Sunday hours with the times on the sheet, such as 8:00, 9:30, and 11:00 AM. Those counts stay in the official total and are listed by name below. A zero at 9:00 or 10:45 means that regular hour was not held.
         </p>
       </header>
+      {holidayWeekends.length ? (
+        <Card>
+          <Eyebrow>Holiday and special hours</Eyebrow>
+          <h3 className="mt-1 font-serif text-2xl">The service times that actually ran</h3>
+          <p className="mt-1 text-sm leading-6 text-slate">
+            Open a weekend here to see each named hour. Easter Sunday is the usual case: 8:00, 9:30, and 11:00 AM instead of 9:00 and 10:45.
+          </p>
+          <div className="mt-3 max-h-80 overflow-auto" data-holiday-services>
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="sticky top-0 bg-white text-xs uppercase tracking-wide text-slate">
+                <tr>
+                  <th className="py-2 font-medium">Weekend</th>
+                  <th className="py-2 font-medium">Service</th>
+                  <th className="py-2 text-right font-medium">Kids</th>
+                  <th className="py-2 text-right font-medium">Elem</th>
+                  <th className="py-2 text-right font-medium">PreK</th>
+                  <th className="py-2 text-right font-medium">Nursery</th>
+                  <th className="py-2 text-right font-medium">Vol</th>
+                  <th className="py-2 text-right font-medium">Staff</th>
+                  <th className="py-2 text-right font-medium">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {holidayWeekends.map((weekend) => {
+                  const extras = listExtraServices(weekend);
+                  const closed = sliceHeadcount(weekend.services.sun9) === 0 && sliceHeadcount(weekend.services.sun1045) === 0;
+                  return extras.map((service, index) => (
+                    <tr key={`${weekend.sunday}-${service.name}`} className="border-t border-line tabular">
+                      <td className="py-2 pr-3 font-medium">
+                        {index === 0 ? (
+                          <>
+                            {formatWeekend(weekend.saturday, weekend.sunday)}
+                            {closed ? <span className="mt-0.5 block text-[11px] font-normal text-slate">9:00 and 10:45 not held</span> : null}
+                          </>
+                        ) : null}
+                      </td>
+                      <td className="py-2 pr-3 font-semibold text-cobalt">{service.name}</td>
+                      <td className="py-2 text-right">{formatInt(extraKids(service))}</td>
+                      <td className="py-2 text-right">{formatInt(service.elem)}</td>
+                      <td className="py-2 text-right">{formatInt(service.prek)}</td>
+                      <td className="py-2 text-right">{formatInt(service.nursery)}</td>
+                      <td className="py-2 text-right">{formatInt(service.volunteer)}</td>
+                      <td className="py-2 text-right">{formatInt(service.staff)}</td>
+                      <td className="py-2 text-right">{formatInt(extraHeadcount(service))}</td>
+                    </tr>
+                  ));
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
       {heaviest && held && dropped ? (
         <Card className="border-cobalt/20 bg-cobalt/[0.03]">
           <Eyebrow>Service balance</Eyebrow>
@@ -92,6 +149,9 @@ export function ServicesView() {
               {KEYS.map((key) => (
                 <Area key={key} type="monotone" dataKey={key} name={SERVICE_LABELS[key]} stackId="kids" stroke={COLORS[key]} fill={COLORS[key]} fillOpacity={0.85} isAnimationActive={false} />
               ))}
+              {rows.some((row) => Number(row.other) > 0) ? (
+                <Area type="monotone" dataKey="other" name="Holiday / other hours" stackId="kids" stroke={COLORS.other} fill={COLORS.other} fillOpacity={0.9} isAnimationActive={false} />
+              ) : null}
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -109,6 +169,9 @@ export function ServicesView() {
               {KEYS.map((key) => (
                 <Line key={key} type="monotone" dataKey={`${key}Total`} name={SERVICE_LABELS[key]} stroke={COLORS[key]} dot={false} strokeWidth={2} isAnimationActive={false} />
               ))}
+              {rows.some((row) => Number(row.other) > 0) ? (
+                <Line type="monotone" dataKey="otherTotal" name="Holiday / other hours" stroke={COLORS.other} dot={false} strokeWidth={2} isAnimationActive={false} />
+              ) : null}
             </ComposedChart>
           </ResponsiveContainer>
         </div>

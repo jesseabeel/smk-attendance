@@ -216,6 +216,23 @@ describe("SMK master workbook", () => {
     expect(easter.every((weekend) => weekend.outlier)).toBe(true);
   });
 
+  it("keeps Easter 2025 holiday hours as named services, not a blank Sunday", () => {
+    const weekend = dataset.weekends.find((item) => item.sunday === "2025-04-20");
+    expect(weekend?.services.sun9.elem).toBe(0);
+    expect(weekend?.services.sun1045.elem).toBe(0);
+    expect(weekend?.extraServices?.map((service) => service.name)).toEqual(["Sun 8:00 AM", "Sun 9:30 AM", "Sun 11:00 AM"]);
+    const byName = new Map((weekend?.extraServices ?? []).map((service) => [service.name, service]));
+    expect(byName.get("Sun 8:00 AM")).toMatchObject({ elem: 74, prek: 23, nursery: 16, volunteer: 48, staff: 15 });
+    expect(byName.get("Sun 9:30 AM")).toMatchObject({ elem: 165, prek: 84, nursery: 64, volunteer: 77, staff: 15 });
+    expect(byName.get("Sun 11:00 AM")).toMatchObject({ elem: 184, prek: 71, nursery: 32, volunteer: 65, staff: 15 });
+    const extraTotal = (weekend?.extraServices ?? []).reduce(
+      (sum, service) => sum + service.elem + service.prek + service.nursery + service.volunteer + service.staff,
+      0,
+    );
+    const other = weekend?.services.other;
+    expect(extraTotal).toBe((other?.elem ?? 0) + (other?.prek ?? 0) + (other?.nursery ?? 0) + (other?.volunteer ?? 0) + (other?.staff ?? 0));
+  });
+
   it("keeps service slices, including historical service times, inside the weekend total", () => {
     for (const weekend of dataset.weekends) {
       if (!weekend.counted) continue;
@@ -225,6 +242,12 @@ describe("SMK master workbook", () => {
         0,
       );
       expect(total, weekend.sunday).toBe(weekend.total);
+      const extraTotal = (weekend.extraServices ?? []).reduce(
+        (sum, service) => sum + service.elem + service.prek + service.nursery + service.volunteer + service.staff,
+        0,
+      );
+      const otherSlice = weekend.services.other;
+      expect(extraTotal, weekend.sunday).toBe(otherSlice.elem + otherSlice.prek + otherSlice.nursery + otherSlice.volunteer + otherSlice.staff);
       const roomVols = services.reduce(
         (sum, slice) => sum + slice.volNursery + slice.volPrek + slice.volElem + slice.volCheckin + slice.volOther,
         0,
@@ -241,6 +264,12 @@ describe("SMK master workbook", () => {
     expect(committed.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value])).toEqual(
       dataset.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value]),
     );
+    const easter = committed.weekends.find((weekend) => weekend.sunday === "2025-04-20");
+    expect(easter?.extraServices?.map((service) => [service.name, service.elem + service.prek + service.nursery + service.volunteer + service.staff])).toEqual([
+      ["Sun 8:00 AM", 176],
+      ["Sun 9:30 AM", 405],
+      ["Sun 11:00 AM", 367],
+    ]);
   });
 });
 

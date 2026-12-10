@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Download, Printer, Upload } from "lucide-react";
+import { AskBar } from "./components/AskBar";
 import { Filters } from "./components/Filters";
 import { UpdateData } from "./components/UpdateData";
 import { useApp, type ViewId } from "./context/AppState";
@@ -127,6 +128,7 @@ export function App() {
                 </button>
               </div>
             </div>
+            <AskBar />
             <nav className="mt-3 flex gap-2 overflow-x-auto lg:hidden">
               {NAV.map((item) => (
                 <button key={item.id} type="button" onClick={() => setView(item.id)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view === item.id ? "bg-cobalt text-white" : "bg-white text-slate ring-1 ring-line"}`}>
