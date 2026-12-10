@@ -51,6 +51,16 @@ export interface Memo {
   christmasEve: number;
 }
 
+/** One named service time outside Saturday 5:00, Sunday 9:00, and Sunday 10:45. */
+export interface ExtraService {
+  name: string;
+  elem: number;
+  prek: number;
+  nursery: number;
+  volunteer: number;
+  staff: number;
+}
+
 export interface Weekend {
   sunday: string;
   saturday: string | null;
@@ -66,6 +76,11 @@ export interface Weekend {
   staff: number;
   services: Record<ServiceKey, Slice>;
   otherServiceNames: string[];
+  /**
+   * In-grid counts for each non-regular service time (Easter 8:00 / 9:30 / 11:00, Christmas hours, and so on).
+   * These already sit inside `services.other`. Omitted when the weekend only used the three regular hours.
+   */
+  extraServices?: ExtraService[];
   memo: Memo;
   events: string[];
   notes: string[];

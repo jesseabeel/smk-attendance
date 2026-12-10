@@ -4,6 +4,7 @@ import { useApp } from "../context/AppState";
 import { formatLongDate, formatWeekend } from "../lib/dates";
 import { formatInt, formatRatio } from "../lib/format";
 import { applyRange, kidVolunteerRatio } from "../lib/metrics";
+import { listExtraServices, sliceHeadcount } from "../lib/services";
 import { SERVICE_LABELS, type Anomaly, type Weekend } from "../lib/types";
 
 type SortKey = "sunday" | "total" | "kids" | "elem" | "prek" | "nursery" | "volunteer" | "staff";
@@ -22,7 +23,7 @@ export function ExplorerView({ anomalies }: { anomalies: boolean }) {
     const q = query.trim().toLowerCase();
     const filtered = q
       ? ranged.filter((weekend) =>
-          [weekend.sunday, weekend.saturday, ...weekend.events, ...weekend.tags, ...weekend.notes, ...weekend.sourceFiles]
+          [weekend.sunday, weekend.saturday, ...weekend.events, ...weekend.tags, ...weekend.notes, ...weekend.sourceFiles, ...weekend.otherServiceNames, ...listExtraServices(weekend).map((service) => service.name)]
             .filter(Boolean)
             .join(" ")
             .toLowerCase()
@@ -184,7 +185,7 @@ export function ExplorerView({ anomalies }: { anomalies: boolean }) {
                   <td className="px-3 py-2">{formatInt(weekend.nursery)}</td>
                   <td className="px-3 py-2">{formatInt(weekend.volunteer)}</td>
                   <td className="px-3 py-2">{formatInt(weekend.staff)}</td>
-                  <td className="px-3 py-2 text-xs text-slate">{weekend.tags.filter((tag) => tag !== "threes-in-nursery").join(", ") || "—"}</td>
+                  <td className="px-3 py-2 text-xs text-slate">{contextLabel(weekend)}</td>
                 </tr>
               ))}
             </tbody>
@@ -202,6 +203,37 @@ function Pill({ label, value, emphasis = false }: { label: string; value: number
       <Eyebrow>{label}</Eyebrow>
       <p className="tabular mt-2 text-3xl font-semibold">{formatInt(value)}</p>
     </Card>
+  );
+}
+
+interface ServiceRow {
+  key: string;
+  label: string;
+  kids: number;
+  volunteer: number;
+  staff: number;
+  total: number;
+  elem: number;
+  prek: number;
+  nursery: number;
+}
+
+function serviceRow(key: string, label: string, elem: number, prek: number, nursery: number, volunteer: number, staff: number): ServiceRow {
+  return { key, label, elem, prek, nursery, volunteer, staff, kids: elem + prek + nursery, total: elem + prek + nursery + volunteer + staff };
+}
+
+function ServiceLine({ row, emphasis = false, markClosed = false }: { row: ServiceRow; emphasis?: boolean; markClosed?: boolean }) {
+  return (
+    <tr className={`border-t border-line tabular ${emphasis ? "bg-cobalt/[0.04]" : ""}`}>
+      <td className="py-1.5">
+        <span className={emphasis ? "font-semibold text-cobalt" : ""}>{row.label}</span>
+        {row.total > 0 ? <span className="mt-0.5 block text-[11px] text-slate">Elem {formatInt(row.elem)} · PreK {formatInt(row.prek)} · Nursery {formatInt(row.nursery)}</span> : null}
+      </td>
+      <td className="py-1.5 text-right">{formatInt(row.kids)}</td>
+      <td className="py-1.5 text-right">{formatInt(row.volunteer)}</td>
+      <td className="py-1.5 text-right">{formatInt(row.staff)}</td>
+      <td className="py-1.5 text-right">{row.total > 0 ? formatInt(row.total) : <span className="text-slate">{markClosed ? "0 · not held" : "0"}</span>}</td>
+    </tr>
   );
 }
 
@@ -224,22 +256,26 @@ function AnomalyRow({ anomaly }: { anomaly: Anomaly }) {
   );
 }
 
+function contextLabel(weekend: Weekend): string {
+  const extras = listExtraServices(weekend);
+  const tags = weekend.tags.filter((tag) => tag !== "threes-in-nursery");
+  if (extras.length === 0) return tags.join(", ") || "—";
+  const names = extras.map((service) => service.name).join(", ");
+  return tags.length ? `${tags.join(", ")} · ${names}` : names;
+}
+
 function Drawer({ weekend, onClose }: { weekend: Weekend; onClose: () => void }) {
   const ratio = kidVolunteerRatio(weekend.kids, weekend.volunteer);
-  const services = (["sat5", "sun9", "sun1045", "other"] as const).map((key) => {
-    const slice = weekend.services[key];
-    return {
-      key,
-      total: slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff,
-      kids: slice.elem + slice.prek + slice.nursery,
-      volunteer: slice.volunteer,
-      staff: slice.staff,
-    };
-  });
+  const extras = listExtraServices(weekend);
+  const regular = (["sat5", "sun9", "sun1045"] as const).map((key) => serviceRow(key, SERVICE_LABELS[key], weekend.services[key].elem, weekend.services[key].prek, weekend.services[key].nursery, weekend.services[key].volunteer, weekend.services[key].staff));
+  const holiday = extras.map((service) => serviceRow(service.name, service.name, service.elem, service.prek, service.nursery, service.volunteer, service.staff));
+  const other = weekend.services.other;
+  const rolledUp = extras.length === 0 && sliceHeadcount(other) > 0;
+  const holidaySunday = extras.length > 0 && sliceHeadcount(weekend.services.sun9) === 0 && sliceHeadcount(weekend.services.sun1045) === 0;
   return (
     <div className="no-print fixed inset-0 z-40 flex justify-end bg-ink/30">
       <button type="button" className="flex-1 cursor-default" aria-label="Close weekend detail" onClick={onClose} />
-      <aside className="h-full w-full max-w-md overflow-y-auto bg-alabaster p-5 shadow-2xl">
+      <aside className="h-full w-full max-w-lg overflow-y-auto bg-alabaster p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <Eyebrow>Weekend detail</Eyebrow>
@@ -249,7 +285,12 @@ function Drawer({ weekend, onClose }: { weekend: Weekend; onClose: () => void })
         </div>
         <p className="mt-3 tabular text-4xl font-semibold">{formatInt(weekend.total)}</p>
         <p className="text-sm text-slate">{formatRatio(ratio)} kids per volunteer · {weekend.tags.join(" · ") || "Regular weekend"}</p>
-        <table className="mt-4 w-full text-sm">
+        {holidaySunday ? (
+          <p className="mt-3 rounded-xl bg-cobalt/5 px-3 py-2 text-sm leading-6 text-ink" data-holiday-services>
+            Sunday 9:00 AM and Sunday 10:45 AM were not held. This weekend used {extras.map((service) => service.name).join(", ")}.
+          </p>
+        ) : null}
+        <table className="mt-4 w-full text-sm" data-service-breakdown>
           <thead className="text-xs uppercase tracking-wide text-slate">
             <tr>
               <th className="py-1 text-left font-medium">Service</th>
@@ -260,15 +301,18 @@ function Drawer({ weekend, onClose }: { weekend: Weekend; onClose: () => void })
             </tr>
           </thead>
           <tbody>
-            {services.filter((row) => row.total > 0).map((row) => (
-              <tr key={row.key} className="border-t border-line tabular">
-                <td className="py-1.5">{SERVICE_LABELS[row.key]}</td>
-                <td className="py-1.5 text-right">{formatInt(row.kids)}</td>
-                <td className="py-1.5 text-right">{formatInt(row.volunteer)}</td>
-                <td className="py-1.5 text-right">{formatInt(row.staff)}</td>
-                <td className="py-1.5 text-right">{formatInt(row.total)}</td>
-              </tr>
+            {regular.map((row) => (
+              <ServiceLine key={row.key} row={row} markClosed={holidaySunday && row.total === 0} />
             ))}
+            {holiday.map((row) => (
+              <ServiceLine key={row.key} row={row} emphasis />
+            ))}
+            {rolledUp ? (
+              <ServiceLine
+                row={serviceRow("other", weekend.otherServiceNames.join(", ") || SERVICE_LABELS.other, other.elem, other.prek, other.nursery, other.volunteer, other.staff)}
+                emphasis
+              />
+            ) : null}
             <tr className="border-t border-line tabular">
               <td className="py-1.5">Elementary / PreK / Nursery</td>
               <td className="py-1.5 text-right" colSpan={4}>{formatInt(weekend.elem)} / {formatInt(weekend.prek)} / {formatInt(weekend.nursery)}</td>
