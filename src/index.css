@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, "Times New Roman", serif;
+  --color-alabaster: #faf9f6;
+  --color-ink: #0f172a;
+  --color-slate: #475569;
+  --color-line: #e7e5e4;
+  --color-cobalt: #0f4c81;
+  --color-teal: #0d9488;
+  --color-amber: #d97706;
+  --color-coral: #e11d48;
+}
+
+html {
+  font-family: var(--font-sans);
+  background: var(--color-alabaster);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-alabaster);
+  color: var(--color-ink);
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+  }
+  .card {
+    break-inside: avoid;
+  }
+}

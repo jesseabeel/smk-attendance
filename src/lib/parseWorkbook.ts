@@ -1,0 +1,694 @@
+import * as XLSX from "xlsx";
+import { addDays, chooseSunday, datesFromFilename, isoFromUnknown, weekOfYear, weekday } from "./dates";
+import { MILESTONES } from "./milestones";
+import {
+  THREES_SHIFT_SUNDAY,
+  emptyMemo,
+  emptySlice,
+  type Anomaly,
+  type Dataset,
+  type Memo,
+  type ServiceKey,
+  type Slice,
+  type Weekend,
+} from "./types";
+
+const OFFICIAL = new Set(["Kids Elem", "Kids PreK", "Kids Nursery", "Volunteer", "Staff"]);
+
+const OUTLIER_TAGS = new Set(["easter", "kids-blast", "winter-blast", "nursery-only"]);
+
+export class ParseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ParseError";
+  }
+}
+
+export interface WeeklyParse {
+  weekend: Weekend;
+  warnings: string[];
+}
+
+export type WorkbookParse =
+  | { kind: "master"; dataset: Dataset; warnings: string[] }
+  | { kind: "weekly"; weekend: Weekend; warnings: string[] };
+
+type Matrix = unknown[][];
+
+function asText(value: unknown): string {
+  if (value == null) return "";
+  if (value instanceof Date) return isoFromUnknown(value) ?? "";
+  return String(value).replace(/\s+/g, " ").trim();
+}
+
+function asNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+  return null;
+}
+
+function inGrid(value: unknown): boolean {
+  const text = asText(value).toLowerCase();
+  return text === "y" || text === "yes" || text === "true" || value === true || value === 1;
+}
+
+function serviceKey(name: string): ServiceKey {
+  if (name === "Sat 5:00 PM") return "sat5";
+  if (name === "Sun 9:00 AM") return "sun9";
+  if (name === "Sun 10:45 AM") return "sun1045";
+  return "other";
+}
+
+function isNumberedThreesRoom(room: string): boolean {
+  return /(^|[^0-9])(111|113)([^0-9]|$)/.test(room);
+}
+
+function isThreesRoom(room: string): boolean {
+  return isNumberedThreesRoom(room) || /3['’]s/i.test(room);
+}
+
+function addVolunteer(slice: Slice, section: string, role: string, count: number) {
+  const sec = section.toLowerCase();
+  if (sec.includes("nursery")) slice.volNursery += count;
+  else if (sec.includes("preschool") || sec.includes("prek") || sec.includes("pre-k")) slice.volPrek += count;
+  else if (sec.includes("elementary") || sec.includes("elem")) slice.volElem += count;
+  else if (sec.includes("check")) slice.volCheckin += count;
+  else slice.volOther += count;
+
+  const roleText = role.toLowerCase();
+  if (roleText.includes("student")) slice.volStudent += count;
+  else if (roleText.includes("estimat")) {
+    slice.volEstimated += count;
+    slice.volAdult += count;
+  } else slice.volAdult += count;
+}
+
+function sliceTotal(slice: Slice): number {
+  return slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff;
+}
+
+interface Bucket {
+  dates: Set<string>;
+  events: Set<string>;
+  notes: Set<string>;
+  sources: Set<string>;
+  fills: Set<string>;
+  services: Record<ServiceKey, Slice>;
+  otherNames: Set<string>;
+  memo: Memo;
+  yearFromSheet: number | null;
+  monthFromSheet: number | null;
+}
+
+function freshBucket(): Bucket {
+  return {
+    dates: new Set(),
+    events: new Set(),
+    notes: new Set(),
+    sources: new Set(),
+    fills: new Set(),
+    services: {
+      sat5: emptySlice(),
+      sun9: emptySlice(),
+      sun1045: emptySlice(),
+      other: emptySlice(),
+    },
+    otherNames: new Set(),
+    memo: emptyMemo(),
+    yearFromSheet: null,
+    monthFromSheet: null,
+  };
+}
+
+function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
+  const services = bucket.services;
+  const elem = services.sat5.elem + services.sun9.elem + services.sun1045.elem + services.other.elem;
+  const prek = services.sat5.prek + services.sun9.prek + services.sun1045.prek + services.other.prek;
+  const nursery =
+    services.sat5.nursery + services.sun9.nursery + services.sun1045.nursery + services.other.nursery;
+  const volunteer =
+    services.sat5.volunteer + services.sun9.volunteer + services.sun1045.volunteer + services.other.volunteer;
+  const staff = services.sat5.staff + services.sun9.staff + services.sun1045.staff + services.other.staff;
+  const threes = services.sat5.threes + services.sun9.threes + services.sun1045.threes + services.other.threes;
+  const threesRooms =
+    services.sat5.threesRooms + services.sun9.threesRooms + services.sun1045.threesRooms + services.other.threesRooms;
+  const saturdayCandidate = [...bucket.dates].filter((iso) => iso !== sunday).sort();
+  const dayBefore = addDays(sunday, -1);
+  const saturday = saturdayCandidate.includes(dayBefore)
+    ? dayBefore
+    : (saturdayCandidate[0] ?? (weekday(sunday) === 0 ? null : null));
+
+  const weekend: Weekend = {
+    sunday,
+    saturday,
+    year: Number(sunday.slice(0, 4)),
+    month: Number(sunday.slice(5, 7)),
+    weekOfYear: weekOfYear(sunday),
+    total: elem + prek + nursery + volunteer + staff,
+    kids: elem + prek + nursery,
+    elem,
+    prek,
+    nursery,
+    volunteer,
+    staff,
+    services,
+    otherServiceNames: [...bucket.otherNames].sort(),
+    memo: bucket.memo,
+    events: [...bucket.events].filter(Boolean).sort(),
+    notes: [...bucket.notes].filter(Boolean).slice(0, 8),
+    sourceFiles: [...bucket.sources].filter(Boolean).sort(),
+    fillMethods: [...bucket.fills].filter(Boolean).sort(),
+    tags: [],
+    outlier: false,
+    counted: elem + prek + nursery + volunteer + staff > 0,
+    threes,
+    threesRooms,
+  };
+  applyTags(weekend);
+  if (!weekend.counted && weekend.memo.christmasEve > 0) weekend.tags.push("christmas-eve-kept-out");
+  return weekend;
+}
+
+function applyTags(weekend: Weekend) {
+  const tags = new Set<string>();
+  for (const event of weekend.events) {
+    const text = event.toLowerCase();
+    if (text.includes("easter")) tags.add("easter");
+    if (text.includes("palm")) tags.add("palm-sunday");
+    if (text.includes("kids fest")) tags.add("kids-fest");
+    if (text.includes("partial")) tags.add("partial");
+    if (text.includes("christmas")) tags.add("christmas");
+  }
+  if (weekend.sunday === "2022-12-04") tags.add("winter-blast");
+  if (weekend.sunday === "2023-04-16" || weekend.sunday === "2023-05-07") tags.add("kids-blast");
+  if (weekend.elem === 0 && weekend.prek === 0 && weekend.nursery > 0) tags.add("nursery-only");
+  if (weekend.fillMethods.some((fill) => /estimat/i.test(fill))) tags.add("mp-estimate");
+  if (weekend.fillMethods.some((fill) => /mp count/i.test(fill))) tags.add("mp-kids");
+  if (weekend.sunday >= THREES_SHIFT_SUNDAY && weekend.threes > 0) tags.add("threes-in-nursery");
+  weekend.tags = [...tags];
+  weekend.outlier = weekend.tags.some((tag) => OUTLIER_TAGS.has(tag));
+}
+
+function sheetMatrix(sheet: XLSX.WorkSheet): Matrix {
+  return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null }) as Matrix;
+}
+
+function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
+  const dataSheet = workbook.Sheets.Data;
+  const summarySheet = workbook.Sheets.Summary;
+  const anomalySheet = workbook.Sheets.Anomalies;
+  if (!dataSheet || !summarySheet) {
+    throw new ParseError("This workbook is missing the Data or Summary sheet, so it is not the SMK master.");
+  }
+
+  const records = XLSX.utils.sheet_to_json<Record<string, unknown>>(dataSheet, {
+    defval: null,
+    raw: true,
+  });
+  const buckets = new Map<string, Bucket>();
+
+  for (const row of records) {
+    const sunday = isoFromUnknown(row["Weekend Of (Sun)"]);
+    if (!sunday) continue;
+    const count = asNumber(row.Count);
+    if (count == null) continue;
+    let bucket = buckets.get(sunday);
+    if (!bucket) {
+      bucket = freshBucket();
+      buckets.set(sunday, bucket);
+    }
+    const rawDate = isoFromUnknown(row.Date);
+    if (rawDate) bucket.dates.add(rawDate);
+    bucket.dates.add(sunday);
+
+    const year = asNumber(row.Year);
+    const month = asNumber(row.Month);
+    if (year != null) bucket.yearFromSheet = year;
+    if (month != null) bucket.monthFromSheet = month;
+
+    const event = asText(row.Event);
+    if (event) bucket.events.add(event);
+    const note = asText(row["Notes/Context"]);
+    if (note) bucket.notes.add(note.length > 220 ? `${note.slice(0, 217)}…` : note);
+    const source = asText(row["Source File"]);
+    if (source) bucket.sources.add(source);
+    const fill = asText(row["Fill method"]);
+    if (fill) bucket.fills.add(fill);
+
+    const category = asText(row.Category);
+    const section = asText(row.Section);
+    const role = asText(row.Role);
+    const room = asText(row["Room/Class"]);
+    const serviceName = asText(row.Service);
+    const counted = inGrid(row["In Grid"]);
+
+    if (!counted && OFFICIAL.has(category)) {
+      bucket.memo.christmasEve += count;
+      continue;
+    }
+    if (!counted || !OFFICIAL.has(category)) {
+      if (category === "Elevate Kids") bucket.memo.elevateKids += count;
+      else if (category === "Elevate Volunteer") bucket.memo.elevateVolunteers += count;
+      else if (category === "Parents/Other Adults") bucket.memo.parentsOtherAdults += count;
+      else if (category === "Midweek AWANA") bucket.memo.awana += count;
+      else if (category === "Special Event") bucket.memo.specialEvent += count;
+      continue;
+    }
+
+    const key = serviceKey(serviceName);
+    if (key === "other" && serviceName) bucket.otherNames.add(serviceName);
+    const slice = bucket.services[key];
+    if (category === "Kids Elem") slice.elem += count;
+    else if (category === "Kids PreK") slice.prek += count;
+    else if (category === "Kids Nursery") slice.nursery += count;
+    else if (category === "Volunteer") {
+      slice.volunteer += count;
+      addVolunteer(slice, section, role, count);
+    } else if (category === "Staff") slice.staff += count;
+
+    if (category.startsWith("Kids") && isThreesRoom(room)) {
+      slice.threes += count;
+      if (isNumberedThreesRoom(room)) slice.threesRooms += count;
+    }
+  }
+
+  const weekends = [...buckets.entries()]
+    .map(([sunday, bucket]) => finalizeWeekend(sunday, bucket))
+    .sort((a, b) => (a.sunday < b.sunday ? -1 : 1));
+
+  if (weekends.length < 50) {
+    throw new ParseError(`The Data sheet only produced ${weekends.length} weekends. The master should hold every counted weekend from 2021 onward.`);
+  }
+
+  const summaryRows = sheetMatrix(summarySheet);
+  const builtLine = asText(summaryRows[1]?.[0]);
+  const builtMatch = builtLine.match(/Built\s+([A-Za-z]+\s+\d{1,2},\s+\d{4})/);
+
+  return {
+    schemaVersion: 1,
+    importedAt: new Date().toISOString(),
+    sourceLabel: fileName || "SMK Attendance Master",
+    workbookBuilt: builtMatch?.[1] ?? "December 9, 2026",
+    dataRows: records.length,
+    notes: readNotes(workbook),
+    milestones: MILESTONES,
+    anomalies: anomalySheet ? readAnomalies(anomalySheet) : [],
+    weekends,
+  };
+}
+
+function readNotes(workbook: XLSX.WorkBook): string[] {
+  const sheet = workbook.Sheets.Notes;
+  if (!sheet) return [];
+  const rows = sheetMatrix(sheet);
+  const notes: string[] = [];
+  for (const row of rows) {
+    const text = asText(row?.[0]);
+    if (!text) continue;
+    if (/AAMk|message id/i.test(text)) continue;
+    notes.push(text);
+  }
+  return notes;
+}
+
+function readAnomalies(sheet: XLSX.WorkSheet): Anomaly[] {
+  const rows = sheetMatrix(sheet);
+  const headerIndex = rows.findIndex(
+    (row) => asText(row?.[0]) === "#" && asText(row?.[9]).toLowerCase() === "category",
+  );
+  if (headerIndex < 0) {
+    throw new ParseError("The Anomalies sheet is missing its header row (#, Severity, Type, Category, Status).");
+  }
+  const anomalies: Anomaly[] = [];
+  for (const row of rows.slice(headerIndex + 1)) {
+    const id = asNumber(row[0]);
+    if (id == null) continue;
+    const periodValue = row[3];
+    const iso = isoFromUnknown(periodValue);
+    anomalies.push({
+      id,
+      severity: asText(row[1]),
+      type: asText(row[2]),
+      date: iso,
+      period: iso ?? asText(periodValue),
+      detail: asText(row[4]),
+      value: asNumber(row[5]),
+      comparedTo: asNumber(row[6]),
+      pctDiff: asNumber(row[7]),
+      sourceFile: asText(row[8]),
+      category: asText(row[9]),
+      why: asText(row[10]),
+      evidence: asText(row[11]),
+      recommendedFix: asText(row[12]),
+      status: asText(row[13]),
+      changeMade: asText(row[14]),
+    });
+  }
+  return anomalies;
+}
+
+type SectionName =
+  | "nursery"
+  | "prek"
+  | "elem"
+  | "checkin"
+  | "staff"
+  | "elevate"
+  | "parents"
+  | "awana"
+  | "special";
+
+function matchSection(label: string): SectionName | null {
+  const text = label.trim().toLowerCase().replace(/[:]+$/, "").trim();
+  if (!text || text.length > 48) return null;
+  if (/^(kids\s+)?nursery\b/.test(text)) return "nursery";
+  if (/^(kids\s+)?(preschool|prek|pre-k)\b/.test(text)) return "prek";
+  if (/^(kids\s+)?elementary\b/.test(text)) return "elem";
+  if (/^check[-\s]?in\b/.test(text)) return "checkin";
+  if (/^(smk\s+)?staff\b/.test(text)) return "staff";
+  if (/^elevate\b/.test(text)) return "elevate";
+  if (/^parents?\b/.test(text)) return "parents";
+  if (/^(midweek\s+)?awana\b/.test(text)) return "awana";
+  if (/^special event\b/.test(text)) return "special";
+  return null;
+}
+
+type RoleName = "child" | "student" | "adult" | "staff";
+
+function matchRole(value: unknown): RoleName | null {
+  const text = asText(value).toLowerCase();
+  if (!text || text.length > 40) return null;
+  if (/gravity|student/.test(text)) return "student";
+  if (/adult/.test(text)) return "adult";
+  if (/^staff\b|smk staff/.test(text)) return "staff";
+  if (/child|kid/.test(text)) return "child";
+  return null;
+}
+
+interface ServiceColumn {
+  key: ServiceKey;
+  name: string;
+  start: number;
+  end: number;
+  roles: Map<number, RoleName>;
+}
+
+function parseWeekly(workbook: XLSX.WorkBook, fileName: string): WeeklyParse {
+  const sheetName = workbook.SheetNames[0];
+  if (!sheetName) throw new ParseError("The workbook has no sheets.");
+  const matrix = sheetMatrix(workbook.Sheets[sheetName]);
+  if (matrix.length < 5) {
+    throw new ParseError("This sheet is too short to be an SMK weekend attendance file.");
+  }
+
+  let headerRow = -1;
+  const found: { key: ServiceKey; name: string; col: number }[] = [];
+  for (let rowIndex = 0; rowIndex < Math.min(matrix.length, 30); rowIndex += 1) {
+    const row = matrix[rowIndex] ?? [];
+    const hits: { key: ServiceKey; name: string; col: number }[] = [];
+    for (let col = 0; col < row.length; col += 1) {
+      const text = asText(row[col]);
+      if (!text || text.length > 42 || !/\d{1,2}:\d{2}/.test(text)) continue;
+      let key: ServiceKey = "other";
+      if (/10:45/.test(text)) key = "sun1045";
+      else if (/9:00/.test(text) && !/10:45/.test(text)) key = "sun9";
+      else if (/5:00/.test(text)) key = "sat5";
+      hits.push({ key, name: text, col });
+    }
+    if (hits.length >= 2) {
+      headerRow = rowIndex;
+      found.push(...hits);
+      break;
+    }
+  }
+  if (headerRow < 0) {
+    throw new ParseError(
+      "Could not find Saturday 5:00, Sunday 9:00, and Sunday 10:45 headers. Upload the SMK master workbook, or a weekend sheet that uses those service headers.",
+    );
+  }
+
+  found.sort((a, b) => a.col - b.col);
+  const columns: ServiceColumn[] = found.map((hit, index) => ({
+    key: hit.key,
+    name: hit.name,
+    start: hit.col,
+    end: (found[index + 1]?.col ?? (matrix[headerRow]?.length ?? hit.col + 4)) - 1,
+    roles: new Map<number, RoleName>(),
+  }));
+
+  for (let rowIndex = headerRow + 1; rowIndex < Math.min(matrix.length, headerRow + 5); rowIndex += 1) {
+    const row = matrix[rowIndex] ?? [];
+    let roleHits = 0;
+    for (const column of columns) {
+      for (let col = column.start; col <= column.end; col += 1) {
+        const role = matchRole(row[col]);
+        if (role) {
+          column.roles.set(col, role);
+          roleHits += 1;
+        }
+      }
+    }
+    if (roleHits >= 3) break;
+  }
+
+  for (const column of columns) {
+    if (column.roles.size > 0) continue;
+    const defaults: RoleName[] = ["child", "student", "adult"];
+    defaults.forEach((role, offset) => {
+      const col = column.start + offset;
+      if (col <= column.end) column.roles.set(col, role);
+    });
+  }
+
+  const bucket = freshBucket();
+  const warnings: string[] = [];
+  let section: SectionName | null = null;
+  let fileTotal: number | null = null;
+  let usedRows = 0;
+  const firstCol = Math.min(...columns.map((column) => column.start));
+
+  for (let rowIndex = headerRow + 1; rowIndex < matrix.length; rowIndex += 1) {
+    const row = matrix[rowIndex] ?? [];
+    const label = rowLabel(row, firstCol);
+    if (!label && !row.some((cell) => typeof cell === "number")) continue;
+    const sectionName = label ? matchSection(label) : null;
+    const totalRow = /total|subtotal|grand/i.test(label);
+    const numeric = row.some((cell, index) => index >= firstCol && typeof cell === "number");
+    const staffDistribution =
+      section === "staff" &&
+      numeric &&
+      !totalRow &&
+      sectionName != null &&
+      (sectionName === "nursery" || sectionName === "prek" || sectionName === "elem" || sectionName === "checkin");
+
+    if (!staffDistribution && totalRow && /weekend total/i.test(label)) {
+      fileTotal = rightmostNumber(row);
+      continue;
+    }
+    if (!staffDistribution && sectionName && !numeric) {
+      section = sectionName;
+      continue;
+    }
+    if (!staffDistribution && sectionName && totalRow) {
+      section = sectionName;
+      continue;
+    }
+    // Nursery / Preschool / Elementary lines that already have room rows above them
+    // are subtotals. Check-in, Elevate, Staff, and Parents are often a single count row.
+    if (
+      !staffDistribution &&
+      sectionName &&
+      numeric &&
+      isBareSection(label) &&
+      (sectionName === "nursery" || sectionName === "prek" || sectionName === "elem")
+    ) {
+      section = sectionName;
+      continue;
+    }
+    if (!numeric) continue;
+    const active = staffDistribution ? "staff" : (sectionName ?? section);
+    if (!active) continue;
+
+    for (const column of columns) {
+      for (let col = column.start; col <= column.end; col += 1) {
+        const count = asNumber(row[col]);
+        if (count == null || count === 0) continue;
+        addWeeklyCount(bucket, column, col, active, label, count);
+        usedRows += 1;
+      }
+    }
+    if (columnHasOtherName(columns)) {
+      for (const column of columns) {
+        if (column.key === "other") bucket.otherNames.add(column.name);
+      }
+    }
+  }
+
+  if (usedRows === 0) {
+    throw new ParseError("Service headers were found, but no room counts were readable under them.");
+  }
+
+  const dateCandidates = datesFromFilename(fileName);
+  for (let rowIndex = 0; rowIndex < Math.min(matrix.length, 8); rowIndex += 1) {
+    for (const cell of matrix[rowIndex] ?? []) {
+      const iso = isoFromUnknown(cell);
+      if (iso && iso >= "2018-01-01" && iso <= "2040-12-31") dateCandidates.push(iso);
+    }
+  }
+  const sunday = chooseSunday(dateCandidates);
+  if (!sunday) {
+    throw new ParseError(
+      "The weekend date was not in the file name or the top of the sheet. Rename the file like “SMK Weekend Attendance 12.5.26 and 12.6.26.xlsx”, or put the Saturday and Sunday dates in the header.",
+    );
+  }
+
+  bucket.sources.add(fileName);
+  for (const iso of dateCandidates) bucket.dates.add(iso);
+  bucket.dates.add(sunday);
+  const weekend = finalizeWeekend(sunday, bucket);
+  if (weekend.total <= 0) {
+    throw new ParseError("The room rows did not add up to an official weekend total.");
+  }
+  const withMemo =
+    weekend.total +
+    weekend.memo.elevateKids +
+    weekend.memo.elevateVolunteers +
+    weekend.memo.parentsOtherAdults +
+    weekend.memo.awana +
+    weekend.memo.specialEvent;
+  if (fileTotal != null && fileTotal !== weekend.total && fileTotal !== withMemo) {
+    warnings.push(
+      `The sheet's Weekend Totals cell is ${fileTotal.toLocaleString("en-US")}, while the room rows sum to ${weekend.total.toLocaleString("en-US")} official (${withMemo.toLocaleString("en-US")} with memo rows). Room rows are the master workbook's source of truth, so the room sum is what will be saved.`,
+    );
+  }
+  if (!columns.some((column) => column.key === "sat5") || !columns.some((column) => column.key === "sun9")) {
+    warnings.push("One of the three regular services was not found. Check the preview before applying.");
+  }
+  return { weekend, warnings };
+}
+
+function isBareSection(label: string): boolean {
+  const text = label.trim().toLowerCase().replace(/[:]+$/, "");
+  return /^(kids\s+)?(nursery|preschool|prek|pre-k|elementary|check[-\s]?in|staff|elevate|parents?|awana|special event)$/.test(
+    text,
+  );
+}
+
+function rowLabel(row: unknown[], firstServiceCol: number): string {
+  for (let col = 0; col < firstServiceCol; col += 1) {
+    if (typeof row[col] === "string" && row[col]) return asText(row[col]);
+  }
+  return "";
+}
+
+function rightmostNumber(row: unknown[]): number | null {
+  for (let index = row.length - 1; index >= 0; index -= 1) {
+    const value = asNumber(row[index]);
+    if (value != null) return value;
+  }
+  return null;
+}
+
+function columnHasOtherName(columns: ServiceColumn[]): boolean {
+  return columns.some((column) => column.key === "other");
+}
+
+function addWeeklyCount(
+  bucket: Bucket,
+  column: ServiceColumn,
+  col: number,
+  section: SectionName,
+  label: string,
+  count: number,
+) {
+  const slice = bucket.services[column.key];
+  const role = column.roles.get(col) ?? "child";
+  if (column.key === "other") bucket.otherNames.add(column.name);
+
+  if (section === "staff") {
+    slice.staff += count;
+    return;
+  }
+  if (section === "checkin") {
+    slice.volunteer += count;
+    if (role === "student") slice.volStudent += count;
+    else slice.volAdult += count;
+    slice.volCheckin += count;
+    return;
+  }
+  if (section === "elevate") {
+    if (role === "child") bucket.memo.elevateKids += count;
+    else bucket.memo.elevateVolunteers += count;
+    return;
+  }
+  if (section === "parents") {
+    bucket.memo.parentsOtherAdults += count;
+    return;
+  }
+  if (section === "awana") {
+    bucket.memo.awana += count;
+    return;
+  }
+  if (section === "special") {
+    bucket.memo.specialEvent += count;
+    return;
+  }
+
+  if (role === "staff") {
+    slice.staff += count;
+    return;
+  }
+  if (role === "student" || role === "adult") {
+    slice.volunteer += count;
+    const sectionLabel = section === "nursery" ? "Nursery" : section === "prek" ? "Preschool" : "Elementary";
+    addVolunteer(slice, sectionLabel, role === "student" ? "Student Volunteer" : "Adult Volunteer", count);
+    return;
+  }
+
+  if (section === "nursery") slice.nursery += count;
+  else if (section === "prek") slice.prek += count;
+  else slice.elem += count;
+  if (isThreesRoom(label)) {
+    slice.threes += count;
+    if (isNumberedThreesRoom(label)) slice.threesRooms += count;
+  }
+}
+
+export function parseWorkbookBytes(data: ArrayBuffer | Uint8Array, fileName: string): WorkbookParse {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  const workbook = XLSX.read(bytes, { type: "array", cellDates: true });
+  const names = workbook.SheetNames;
+  if (names.includes("Data") && names.includes("Summary")) {
+    const dataset = parseMaster(workbook, fileName);
+    const warnings: string[] = [];
+    if (dataset.anomalies.length === 0) warnings.push("No anomalies were found on this master.");
+    return { kind: "master", dataset, warnings };
+  }
+  const weekly = parseWeekly(workbook, fileName);
+  return { kind: "weekly", weekend: weekly.weekend, warnings: weekly.warnings };
+}
+
+export function isDataset(value: unknown): value is Dataset {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Partial<Dataset>;
+  return record.schemaVersion === 1 && Array.isArray(record.weekends) && record.weekends.length > 0;
+}
+
+export function parseDatasetJson(text: string): Dataset {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new ParseError("That file is not valid JSON.");
+  }
+  if (!isDataset(value)) {
+    throw new ParseError("This JSON is not an SMK attendance dataset exported from this dashboard.");
+  }
+  return value;
+}
+
+export function sliceTotalOf(slice: Slice): number {
+  return sliceTotal(slice);
+}
