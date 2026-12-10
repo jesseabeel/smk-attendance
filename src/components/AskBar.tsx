@@ -34,6 +34,8 @@ export function AskBar() {
   const { dataset } = useApp();
   const context = useMemo(() => buildAskContext(dataset), [dataset]);
   const [open, setOpen] = useState(false);
+  const [panelMounted, setPanelMounted] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
@@ -67,6 +69,18 @@ export function AskBar() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      setPanelMounted(true);
+      const frame = requestAnimationFrame(() => setPanelOpen(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    setPanelOpen(false);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setPanelMounted(false), reduce ? 0 : 190);
+    return () => window.clearTimeout(timer);
   }, [open]);
 
   useEffect(() => {
@@ -181,9 +195,11 @@ export function AskBar() {
           void ask(draft);
         }}
       >
-        <label className="relative min-w-0 flex-1">
+        <label className="ask-shell min-w-0 flex-1">
           <span className="sr-only">Ask SMK Attendance</span>
-          <Sparkles size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cobalt" />
+          <span className="ask-spark">
+            <Sparkles size={13} strokeWidth={1.75} />
+          </span>
           <input
             ref={inputRef}
             value={draft}
@@ -191,29 +207,30 @@ export function AskBar() {
             onFocus={() => setOpen(true)}
             maxLength={1000}
             placeholder='Ask anything about SMK attendance (e.g., Why did Easter 2025 show 0 for 9:00 AM?)...'
-            className="w-full rounded-full border border-line bg-white py-2.5 pl-9 pr-16 text-sm text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none placeholder:text-slate/80 focus:border-cobalt/50 focus:ring-2 focus:ring-cobalt/15 sm:pr-28"
+            className="ask-input py-2.5 pl-11 pr-16 text-sm placeholder:text-slate/80 sm:pr-28"
             data-ask-input
           />
           <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 sm:flex">
-            <kbd className="rounded-md border border-line bg-alabaster px-1.5 py-0.5 text-[10px] font-semibold text-slate">{mac ? "⌘K" : "Ctrl K"}</kbd>
-            <kbd className="rounded-md border border-line bg-alabaster px-1.5 py-0.5 text-[10px] font-semibold text-slate">/</kbd>
+            <kbd className="keycap">{mac ? "⌘K" : "Ctrl K"}</kbd>
+            <kbd className="keycap">/</kbd>
           </span>
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 sm:hidden">
-            <kbd className="rounded-md border border-line bg-alabaster px-1.5 py-0.5 text-[10px] font-semibold text-slate">/</kbd>
+            <kbd className="keycap">/</kbd>
           </span>
         </label>
         <button
           type="submit"
           disabled={busy || draft.trim().length === 0}
-          className="shrink-0 rounded-full bg-cobalt px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="tool-btn tool-btn-primary shrink-0 px-4 py-2.5 text-sm disabled:opacity-50"
         >
           Ask
         </button>
       </form>
-      {open ? (
+      {panelMounted ? (
         <section
-          className="mt-2 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
+          className="ask-panel mt-2 overflow-hidden rounded-2xl border border-line bg-paper shadow-[var(--shadow-pop)]"
           data-ask-panel
+          data-open={panelOpen ? "true" : "false"}
         >
           <div ref={scrollerRef} className="max-h-[min(58vh,32rem)] overflow-y-auto px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -223,14 +240,14 @@ export function AskBar() {
                   type="button"
                   onClick={() => void copyAnswer()}
                   disabled={!lastAnswer}
-                  className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-slate disabled:opacity-40"
+                  className="tool-btn px-2.5 py-1 text-[11px] text-slate disabled:opacity-40"
                 >
                   {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? "Copied" : "Copy Answer"}
                 </button>
                 <button
                   type="button"
                   onClick={clear}
-                  className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-slate"
+                  className="tool-btn px-2.5 py-1 text-[11px] text-slate"
                 >
                   <X size={12} /> Clear / New Question
                 </button>
@@ -243,7 +260,7 @@ export function AskBar() {
                     key={question}
                     type="button"
                     onClick={() => void ask(question)}
-                    className="rounded-full border border-line bg-alabaster px-3 py-1.5 text-left text-xs font-medium leading-5 text-ink hover:border-cobalt/40"
+                    className="prompt-chip"
                     data-ask-suggestion
                   >
                     {question}
@@ -258,7 +275,7 @@ export function AskBar() {
                     {message.content}
                   </p>
                 ) : (
-                  <article key={message.id} className="rounded-xl bg-alabaster px-3 py-3" data-ask-answer>
+                  <article key={message.id} className="rounded-xl border border-line bg-alabaster px-3 py-3" data-ask-answer>
                     <p className="mb-1 text-[11px] font-semibold text-cobalt" data-ask-badge>
                       {message.mode === "local" ? "Quick Local Answer" : message.mode === "ai" ? "AI Answer · Active Dataset" : "Active Dataset"}
                     </p>
@@ -275,7 +292,7 @@ export function AskBar() {
                     type="button"
                     disabled={busy}
                     onClick={() => void ask(question)}
-                    className="rounded-full border border-line bg-white px-3 py-1.5 text-left text-xs font-medium leading-5 text-slate hover:border-cobalt/40 hover:text-ink disabled:opacity-50"
+                    className="prompt-chip text-slate disabled:opacity-50"
                   >
                     {question}
                   </button>

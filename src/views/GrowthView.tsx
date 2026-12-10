@@ -41,12 +41,12 @@ export function GrowthView() {
       </header>
       <div className="no-print flex flex-wrap gap-2">
         {(["All", "High", "Medium"] as const).map((item) => (
-          <button key={item} type="button" onClick={() => setPriorityFilter(item)} className={`rounded-full px-3 py-1 text-xs font-semibold ${priorityFilter === item ? "bg-cobalt text-white" : "bg-white text-slate ring-1 ring-line"}`}>
+          <button key={item} type="button" onClick={() => setPriorityFilter(item)} className={`pill rounded-full px-3 py-1 text-xs font-semibold ${priorityFilter === item ? "bg-cobalt text-on-cobalt" : "bg-paper text-slate ring-1 ring-line"}`}>
             {item === "All" ? "All priorities" : item}
           </button>
         ))}
         {(["All", "Not Started", "In Progress", "Completed"] as const).map((item) => (
-          <button key={item} type="button" onClick={() => setStatusFilter(item)} className={`rounded-full px-3 py-1 text-xs font-semibold ${statusFilter === item ? "bg-ink text-white" : "bg-white text-slate ring-1 ring-line"}`}>
+          <button key={item} type="button" onClick={() => setStatusFilter(item)} className={`pill rounded-full px-3 py-1 text-xs font-semibold ${statusFilter === item ? "bg-cobalt text-on-cobalt" : "bg-paper text-slate ring-1 ring-line"}`}>
             {item === "All" ? "All statuses" : item}
           </button>
         ))}
@@ -63,7 +63,7 @@ export function GrowthView() {
                     aria-label={`${card.title} priority`}
                     value={state.priority}
                     onChange={(event) => update(card.id, { priority: event.target.value as PlayPriority }, card.defaultPriority)}
-                    className="rounded-full border border-line bg-white px-2 py-1 text-xs"
+                    className="rounded-full border border-line bg-paper px-2 py-1 text-xs text-ink"
                   >
                     <option>High</option>
                     <option>Medium</option>
@@ -72,7 +72,7 @@ export function GrowthView() {
                     aria-label={`${card.title} status`}
                     value={state.status}
                     onChange={(event) => update(card.id, { status: event.target.value as PlayStatus }, card.defaultPriority)}
-                    className="rounded-full border border-line bg-white px-2 py-1 text-xs"
+                    className="rounded-full border border-line bg-paper px-2 py-1 text-xs text-ink"
                   >
                     <option>Not Started</option>
                     <option>In Progress</option>
@@ -85,7 +85,7 @@ export function GrowthView() {
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cobalt">From SMK’s attendance</p>
                 <p className="mt-1 text-sm leading-6 text-ink">{card.signal}</p>
               </div>
-              <div className="mt-3 rounded-xl bg-stone-50 px-3 py-2">
+              <div className="mt-3 rounded-xl bg-mist px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">Research</p>
                 <p className="mt-1 text-sm leading-6 text-ink">{card.research}</p>
                 <p className="mt-2 text-xs leading-5">

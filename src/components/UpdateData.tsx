@@ -71,15 +71,15 @@ export function UpdateData({ onExportJson }: { onExportJson: () => void }) {
     range ? `${formatLongDate(range[0])} – ${formatLongDate(range[1])}` : "—";
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="update-title">
+    <div className="drawer-backdrop no-print fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="update-title">
       <button type="button" className="absolute inset-0 cursor-default" aria-label="Close" onClick={close} />
-      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-alabaster shadow-2xl sm:rounded-3xl">
-        <div className="flex items-start justify-between gap-4 border-b border-line bg-white px-5 py-4">
+      <div className="dialog-sheet relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-alabaster shadow-2xl sm:rounded-3xl">
+        <div className="flex items-start justify-between gap-4 border-b border-line bg-paper px-5 py-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cobalt">Ongoing data</p>
             <h2 id="update-title" className="font-serif text-2xl text-ink">Update attendance</h2>
           </div>
-          <button type="button" onClick={close} className="rounded-full p-2 text-slate hover:bg-stone-100" aria-label="Close update dialog">
+          <button type="button" onClick={close} className="rounded-full p-2 text-slate hover:bg-mist" aria-label="Close update dialog">
             <X size={18} />
           </button>
         </div>
@@ -99,7 +99,7 @@ export function UpdateData({ onExportJson }: { onExportJson: () => void }) {
               onFiles(event.dataTransfer.files);
             }}
             className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-4 py-8 text-center ${
-              dragOver ? "border-cobalt bg-white" : "border-stone-300 bg-white"
+              dragOver ? "border-cobalt bg-paper" : "border-line bg-paper"
             }`}
           >
             <Upload className="text-cobalt" size={22} />
@@ -112,9 +112,9 @@ export function UpdateData({ onExportJson }: { onExportJson: () => void }) {
               onChange={(event) => onFiles(event.target.files)}
             />
           </label>
-          {error ? <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p> : null}
+          {error ? <p className="rounded-xl bg-coral-soft px-3 py-2 text-sm text-coral">{error}</p> : null}
           {preview && diff ? (
-            <div className="rounded-2xl border border-line bg-white p-4">
+            <div className="rounded-2xl border border-line bg-paper p-4">
               <p className="text-sm font-semibold text-ink">
                 {preview.kind}: {preview.fileName}
               </p>
@@ -151,7 +151,7 @@ export function UpdateData({ onExportJson }: { onExportJson: () => void }) {
                 extra={Math.max(0, diff.changed.length - 8)}
               />
               {preview.warnings.map((warning) => (
-                <p key={warning} className="mt-2 text-xs leading-5 text-amber-900">
+                <p key={warning} className="mt-2 text-xs leading-5 text-gold-ink">
                   {warning}
                 </p>
               ))}
@@ -161,14 +161,14 @@ export function UpdateData({ onExportJson }: { onExportJson: () => void }) {
                   applyDataset(preview.next);
                   close();
                 }}
-                className="mt-4 w-full rounded-full bg-cobalt px-4 py-2.5 text-sm font-semibold text-white"
+                className="tool-btn tool-btn-primary mt-4 w-full justify-center px-4 py-2.5 text-sm"
               >
                 Apply to this browser
               </button>
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={onExportJson} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-2 text-xs font-semibold text-ink">
+            <button type="button" onClick={onExportJson} className="tool-btn">
               <Download size={14} /> Export dataset (.json)
             </button>
             <button
@@ -177,7 +177,7 @@ export function UpdateData({ onExportJson }: { onExportJson: () => void }) {
                 resetDataset();
                 setPreview(null);
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-2 text-xs font-semibold text-ink"
+              className="tool-btn"
             >
               <RotateCcw size={14} /> Reset to built-in master
             </button>

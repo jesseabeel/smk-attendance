@@ -19,7 +19,7 @@ export function deltaClass(value: number | null | undefined, higherIsBetter = tr
   if (value == null || Math.abs(value) < 0.005) return "text-slate";
   const up = value > 0;
   const good = higherIsBetter ? up : !up;
-  return good ? "text-teal-700" : "text-rose-700";
+  return good ? "text-emerald" : "text-coral";
 }
 
 export function downloadFile(filename: string, content: string, type: string) {
@@ -39,8 +39,8 @@ export function csvEscape(value: string | number | boolean | null | undefined): 
 }
 
 export function toneClass(tone: "deep" | "good" | "watch" | "thin"): string {
-  if (tone === "thin") return "bg-rose-50 text-rose-800 ring-rose-200";
-  if (tone === "watch") return "bg-amber-50 text-amber-900 ring-amber-200";
-  if (tone === "deep") return "bg-sky-50 text-sky-900 ring-sky-200";
-  return "bg-teal-50 text-teal-900 ring-teal-200";
+  if (tone === "thin") return "bg-coral-soft text-coral ring-coral/25";
+  if (tone === "watch") return "bg-gold-soft text-gold-ink ring-gold/30";
+  if (tone === "deep") return "bg-sky-soft text-sky-ink ring-navy/25";
+  return "bg-emerald-soft text-emerald ring-emerald/25";
 }
