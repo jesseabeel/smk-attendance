@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTip, axisTick } from "../components/Charts";
+import { ChartTip, axisTick, chartCursor, legendStyle, stroke } from "../components/Charts";
 import { Card, Eyebrow } from "../components/ui";
 import { useApp } from "../context/AppState";
 import { formatWeekend } from "../lib/dates";
@@ -87,18 +87,18 @@ export function VolunteersView() {
         <div className="mt-3 h-80">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chart} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E7E5E4" vertical={false} />
+              <CartesianGrid stroke={stroke.grid} strokeDasharray="3 8" vertical={false} />
               <XAxis dataKey="sunday" tick={axisTick} minTickGap={32} tickFormatter={(value: string) => value.slice(2, 7)} />
               <YAxis tick={axisTick} width={36} domain={[0, 12]} />
-              <Tooltip content={<ChartTip />} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <ReferenceLine y={3} stroke="#0D9488" strokeDasharray="3 3" />
-              <ReferenceLine y={6} stroke="#D97706" strokeDasharray="3 3" />
-              <ReferenceLine y={10} stroke="#0F4C81" strokeDasharray="3 3" />
-              <Line type="monotone" dataKey="overall" name="All volunteers" stroke="#0F172A" dot={false} strokeWidth={2} isAnimationActive={false} />
-              <Line type="monotone" dataKey="nursery" name="Nursery rooms" stroke="#0D9488" dot={false} isAnimationActive={false} />
-              <Line type="monotone" dataKey="prek" name="Preschool rooms" stroke="#D97706" dot={false} isAnimationActive={false} />
-              <Line type="monotone" dataKey="elem" name="Elementary rooms" stroke="#0F4C81" dot={false} isAnimationActive={false} />
+              <Tooltip content={<ChartTip />} cursor={chartCursor} />
+              <Legend wrapperStyle={legendStyle} />
+              <ReferenceLine y={3} stroke={stroke.nursery} strokeDasharray="3 3" />
+              <ReferenceLine y={6} stroke={stroke.prek} strokeDasharray="3 3" />
+              <ReferenceLine y={10} stroke={stroke.elem} strokeDasharray="3 3" />
+              <Line type="monotone" dataKey="overall" name="All volunteers" stroke={stroke.ink} dot={false} strokeWidth={2} isAnimationActive={false} />
+              <Line type="monotone" dataKey="nursery" name="Nursery rooms" stroke={stroke.nursery} dot={false} isAnimationActive={false} />
+              <Line type="monotone" dataKey="prek" name="Preschool rooms" stroke={stroke.prek} dot={false} isAnimationActive={false} />
+              <Line type="monotone" dataKey="elem" name="Elementary rooms" stroke={stroke.elem} dot={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -119,7 +119,7 @@ export function VolunteersView() {
             <p className="text-sm font-medium">Rotation</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {ROTATIONS.map((item) => (
-                <button key={item.id} type="button" onClick={() => setRotation(item.id)} className={`rounded-full px-3 py-1 text-xs font-semibold ${rotation === item.id ? "bg-cobalt text-white" : "bg-stone-100 text-slate"}`}>
+                <button key={item.id} type="button" onClick={() => setRotation(item.id)} className={`pill rounded-full px-3 py-1 text-xs font-semibold ${rotation === item.id ? "bg-cobalt text-on-cobalt" : "bg-mist text-slate hover:bg-mist-deep"}`}>
                   {item.label} · {item.factor.toFixed(1)}×
                 </button>
               ))}
@@ -146,7 +146,7 @@ export function VolunteersView() {
             </thead>
             <tbody>
               {plans.map((row) => (
-                <tr key={row.label} className="border-t border-line tabular">
+                <tr key={row.label} className="data-row border-t border-line tabular">
                   <td className="py-2">
                     <div className="font-medium">{row.label}</div>
                     <div className="text-xs text-slate">{row.band}</div>
@@ -157,7 +157,7 @@ export function VolunteersView() {
                   <td className="py-2 text-right">{formatRatio(row.scheduled)}</td>
                   <td className="py-2 text-right font-semibold">{formatInt(row.roster)}</td>
                   <td className="py-2 text-right">{formatInt(row.currentRoster)}</td>
-                  <td className={`py-2 text-right font-semibold ${row.gap > 0 ? "text-rose-700" : "text-teal-700"}`}>
+                  <td className={`py-2 text-right font-semibold ${row.gap > 0 ? "text-coral" : "text-emerald"}`}>
                     {row.gap > 0 ? formatInt(row.gap) : `Ahead ${formatInt(Math.abs(row.gap))}`}
                   </td>
                 </tr>

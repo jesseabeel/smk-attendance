@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTip, YEAR_COLORS, axisTick } from "../components/Charts";
-import { Badge, Card, Eyebrow, Stat } from "../components/ui";
+import { ChartTip, SoftFill, YEAR_COLORS, axisTick, chartCursor, stroke } from "../components/Charts";
+import { Badge, Card, Eyebrow, Stat, TrendPill } from "../components/ui";
 import { useApp } from "../context/AppState";
 import { formatLongDate, formatMonth, formatWeekend } from "../lib/dates";
 import { deltaClass, formatDelta, formatInt, formatRatio, toneClass } from "../lib/format";
@@ -136,7 +136,7 @@ export function Overview() {
       </header>
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-4">
+        <Card hero className="lg:col-span-4">
           <Stat
             label={latest ? `Latest weekend · ${METRIC_LABELS[filters.metric]}` : "Latest weekend"}
             value={formatInt(latestValue)}
@@ -147,8 +147,11 @@ export function Overview() {
                   <span className="mt-1 block tabular">
                     Kids {formatInt(metricValue(latest, "kids", filters.service))} · Volunteers {formatInt(metricValue(latest, "volunteer", filters.service))} · Staff {formatInt(metricValue(latest, "staff", filters.service))}
                   </span>
-                  <span className={`mt-1 block tabular ${deltaClass(vs4)}`}>
-                    {formatDelta(vs4)} vs the 4-weekend {filters.excludeOutliers ? "baseline" : "average"} ({formatInt(avg4)})
+                  <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <TrendPill value={vs4}>{formatDelta(vs4)}</TrendPill>
+                    <span>
+                      vs the 4-weekend {filters.excludeOutliers ? "baseline" : "average"} ({formatInt(avg4)})
+                    </span>
                   </span>
                   {latest.memo.elevateKids || latest.memo.parentsOtherAdults ? (
                     <span className="mt-1 block text-xs">
@@ -163,7 +166,7 @@ export function Overview() {
             }
           />
         </Card>
-        <Card className="lg:col-span-5">
+        <Card hero className="lg:col-span-5">
           <Stat
             label={fullYear ? `${focusYear} ${focusYear === 2026 ? "year to date" : "official total"}` : `${focusYear} in this date range`}
             value={formatInt(ytd)}
@@ -176,9 +179,9 @@ export function Overview() {
                   {priorPace ? (
                     <>
                       {" "}
-                      <span className={`tabular font-semibold ${deltaClass(focusPace && priorPace.total ? (focusPace.total / priorPace.total - 1) : null)}`}>
+                      <TrendPill value={focusPace && priorPace.total ? focusPace.total / priorPace.total - 1 : null}>
                         {formatDelta(focusPace && priorPace.total ? focusPace.total / priorPace.total - 1 : null)}
-                      </span>{" "}
+                      </TrendPill>{" "}
                       versus {priorPace.year} ({formatInt(priorPace.total)} through {priorPace.through ? formatLongDate(priorPace.through) : "—"}).
                     </>
                   ) : null}
@@ -198,7 +201,7 @@ export function Overview() {
               </thead>
               <tbody>
                 {[...pace].reverse().map((row) => (
-                  <tr key={row.year} className="border-t border-line tabular">
+                  <tr key={row.year} className="data-row border-t border-line tabular">
                     <td className="py-1.5 font-semibold">{row.year}</td>
                     <td className="py-1.5 text-right">{formatInt(row.total)}</td>
                     <td className="py-1.5 text-right text-slate">{row.through ? formatLongDate(row.through) : "—"}</td>
@@ -212,7 +215,7 @@ export function Overview() {
           </div>
         </Card>
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
-          <Card>
+          <Card hero>
             <Eyebrow>Rolling average</Eyebrow>
             <p className="mt-2 text-sm text-slate">Kids · total</p>
             <p className="mt-1 tabular text-lg font-semibold">
@@ -222,7 +225,7 @@ export function Overview() {
               12 wk {formatInt(kids12)} · {formatInt(total12)}
             </p>
           </Card>
-          <Card>
+          <Card hero>
             <Eyebrow>Kids per volunteer</Eyebrow>
             <div className="mt-2 flex items-center gap-2">
               <p className="tabular text-3xl font-semibold">{formatRatio(latestRatio)}</p>
@@ -260,7 +263,7 @@ export function Overview() {
               key={item.id}
               type="button"
               onClick={() => setMarker(item.sunday)}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${marker === item.sunday ? "bg-cobalt text-white" : "bg-stone-100 text-slate"}`}
+              className={`pill rounded-full px-2.5 py-1 text-[11px] font-semibold ${marker === item.sunday ? "bg-cobalt text-on-cobalt" : "bg-mist text-slate hover:bg-mist-deep"}`}
             >
               {item.label}
             </button>
@@ -269,16 +272,19 @@ export function Overview() {
         <div className="mt-3 h-80">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartRows} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E7E5E4" vertical={false} />
+              <defs>
+                <SoftFill id="ov-total" color={stroke.total} />
+              </defs>
+              <CartesianGrid stroke={stroke.grid} strokeDasharray="3 8" vertical={false} />
               <XAxis dataKey="sunday" tick={axisTick} minTickGap={28} tickFormatter={(value: string) => value.slice(2, 7)} />
               <YAxis tick={axisTick} width={48} tickFormatter={(value: number) => formatInt(value)} />
-              <Tooltip content={<ChartTip />} />
-              {series.total ? <Area type="monotone" dataKey="total" name="Total" stroke="#0F4C81" fill="#0F4C81" fillOpacity={0.12} strokeWidth={2} dot={false} isAnimationActive={false} /> : null}
-              {series.kids ? <Line type="monotone" dataKey="kids" name="Kids" stroke="#0D9488" strokeWidth={2} dot={false} isAnimationActive={false} /> : null}
-              {series.volunteer ? <Line type="monotone" dataKey="volunteer" name="Volunteers" stroke="#D97706" strokeWidth={2} dot={false} isAnimationActive={false} /> : null}
-              {showMa4 ? <Line type="monotone" dataKey="ma4" name="4-week average" stroke="#0F172A" strokeDasharray="4 4" dot={false} strokeWidth={1.5} isAnimationActive={false} /> : null}
-              {showMa8 ? <Line type="monotone" dataKey="ma8" name="8-week average" stroke="#94A3B8" strokeDasharray="2 4" dot={false} strokeWidth={1.5} isAnimationActive={false} /> : null}
-              {marker ? <ReferenceLine x={marker} stroke="#E11D48" strokeDasharray="3 3" /> : null}
+              <Tooltip content={<ChartTip />} cursor={chartCursor} />
+              {series.total ? <Area type="monotone" dataKey="total" name="Total" stroke={stroke.total} fill="url(#ov-total)" strokeWidth={2} dot={false} isAnimationActive={false} /> : null}
+              {series.kids ? <Line type="monotone" dataKey="kids" name="Kids" stroke={stroke.kids} strokeWidth={2} dot={false} isAnimationActive={false} /> : null}
+              {series.volunteer ? <Line type="monotone" dataKey="volunteer" name="Volunteers" stroke={stroke.volunteer} strokeWidth={2} dot={false} isAnimationActive={false} /> : null}
+              {showMa4 ? <Line type="monotone" dataKey="ma4" name="4-week average" stroke={stroke.ma4} strokeDasharray="4 4" dot={false} strokeWidth={1.5} isAnimationActive={false} /> : null}
+              {showMa8 ? <Line type="monotone" dataKey="ma8" name="8-week average" stroke={stroke.ma8} strokeDasharray="2 4" dot={false} strokeWidth={1.5} isAnimationActive={false} /> : null}
+              {marker ? <ReferenceLine x={marker} stroke={stroke.marker} strokeDasharray="3 3" /> : null}
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -295,12 +301,9 @@ export function Overview() {
               key={year}
               type="button"
               onClick={() => setHiddenYears((current) => (current.includes(year) ? current.filter((item) => item !== year) : [...current, year]))}
-              className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-              style={{
-                background: hiddenYears.includes(year) ? "#F5F5F4" : YEAR_COLORS[year],
-                color: hiddenYears.includes(year) ? "#475569" : "white",
-              }}
+              className={`pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${hiddenYears.includes(year) ? "bg-mist text-slate" : "bg-paper text-ink ring-1 ring-line"}`}
             >
+              <span className="h-2 w-2 rounded-full" style={{ background: YEAR_COLORS[year], opacity: hiddenYears.includes(year) ? 0.35 : 1 }} />
               {year}
             </button>
           ))}
@@ -308,10 +311,10 @@ export function Overview() {
         <div className="mt-3 h-72">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={season} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E7E5E4" vertical={false} />
+              <CartesianGrid stroke={stroke.grid} strokeDasharray="3 8" vertical={false} />
               <XAxis dataKey="week" tick={axisTick} minTickGap={16} />
               <YAxis tick={axisTick} width={48} tickFormatter={(value: number) => formatInt(value)} />
-              <Tooltip content={<ChartTip />} />
+              <Tooltip content={<ChartTip />} cursor={chartCursor} />
               {years.filter((year) => !hiddenYears.includes(year)).map((year) => (
                 <Line key={year} type="monotone" dataKey={String(year)} name={String(year)} stroke={YEAR_COLORS[year]} strokeWidth={year === 2026 ? 2.5 : 1.5} dot={false} connectNulls={false} isAnimationActive={false} />
               ))}
@@ -341,13 +344,13 @@ export function Overview() {
                     const month = index + 1;
                     const cell = cells.get(`${year}-${month}`);
                     const prior = cells.get(`${year - 1}-${month}`);
-                    if (!cell || cell.weekends === 0) return <td key={month} className="rounded-md bg-stone-50 text-stone-300">·</td>;
+                    if (!cell || cell.weekends === 0) return <td key={month} className="rounded-md bg-mist text-slate/35">·</td>;
                     const avg = cell.total / cell.weekends;
                     const t = maxAvg === minAvg ? 0.5 : (avg - minAvg) / (maxAvg - minAvg);
                     const yoy = prior && prior.weekends ? avg / (prior.total / prior.weekends) - 1 : null;
                     const partial = year === heatYears[heatYears.length - 1] && cell.weekends < 3;
                     return (
-                      <td key={month} className="rounded-md px-1 py-1.5 tabular text-ink" style={{ background: heatColor(t), color: t > 0.62 ? "white" : "#0F172A" }}>
+                      <td key={month} className="rounded-md px-1 py-1.5 tabular" style={heatStyle(t)}>
                         <div className="font-semibold">{formatInt(avg)}</div>
                         <div className="text-[10px] opacity-80">{partial ? "partial" : formatDelta(yoy)}</div>
                       </td>
@@ -392,15 +395,16 @@ function Extreme({ label, weekend }: { label: string; weekend: Weekend | null })
 
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) {
   return (
-    <button type="button" onClick={onClick} className={`rounded-full px-2.5 py-1 font-semibold ${on ? "bg-ink text-white" : "bg-stone-100 text-slate"}`}>
+    <button type="button" onClick={onClick} className={`pill rounded-full px-2.5 py-1 font-semibold ${on ? "bg-cobalt text-on-cobalt" : "bg-mist text-slate hover:bg-mist-deep"}`}>
       {children}
     </button>
   );
 }
 
-function heatColor(t: number): string {
-  const from = [244, 247, 251];
-  const to = [15, 76, 129];
-  const mix = from.map((channel, index) => Math.round(channel + (to[index] - channel) * t));
-  return `rgb(${mix.join(",")})`;
+function heatStyle(t: number): { background: string; color: string } {
+  const pct = Math.round(Math.min(1, Math.max(0, t)) * 100);
+  return {
+    background: `color-mix(in srgb, var(--heat-high) ${pct}%, var(--heat-low))`,
+    color: t > 0.62 ? "var(--heat-ink-high)" : "var(--heat-ink-low)",
+  };
 }

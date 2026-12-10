@@ -75,7 +75,7 @@ export function ExplorerView({ anomalies }: { anomalies: boolean }) {
           <Eyebrow>Still open</Eyebrow>
           <div className="mt-3 space-y-3">
             {open.map((anomaly) => (
-              <article key={anomaly.id} className="rounded-xl bg-amber-50/70 px-3 py-3">
+              <article key={anomaly.id} className="rounded-xl border border-gold/30 bg-gold-soft px-3 py-3">
                 <p className="text-sm font-semibold text-ink">
                   #{anomaly.id} · {anomaly.date ? formatLongDate(anomaly.date) : anomaly.period || "No single date"} · {anomaly.type}
                 </p>
@@ -88,15 +88,15 @@ export function ExplorerView({ anomalies }: { anomalies: boolean }) {
         <Card>
           <div className="flex flex-wrap gap-2">
             {["All", "Explained", "Error: corrected", "Filled from MP", "Unexplained"].map((item) => (
-              <button key={item} type="button" onClick={() => setCategory(item)} className={`rounded-full px-3 py-1 text-xs font-semibold ${category === item ? "bg-cobalt text-white" : "bg-stone-100 text-slate"}`}>
+              <button key={item} type="button" onClick={() => setCategory(item)} className={`pill rounded-full px-3 py-1 text-xs font-semibold ${category === item ? "bg-cobalt text-on-cobalt" : "bg-mist text-slate hover:bg-mist-deep"}`}>
                 {item === "Error: corrected" ? "Corrected" : item === "Unexplained" ? "Open" : item}
               </button>
             ))}
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search notes" className="ml-auto rounded-full border border-line px-3 py-1 text-sm" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search notes" className="ml-auto rounded-full border border-line bg-paper px-3 py-1 text-sm text-ink" />
           </div>
           <div className="mt-3 max-h-[520px] overflow-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="sticky top-0 bg-white text-xs uppercase tracking-wide text-slate">
+              <thead className="table-head text-xs uppercase tracking-wide text-slate">
                 <tr>
                   <th className="py-2 font-medium">#</th>
                   <th className="py-2 font-medium">Date</th>
@@ -139,12 +139,12 @@ export function ExplorerView({ anomalies }: { anomalies: boolean }) {
           <Eyebrow>Weekend explorer</Eyebrow>
           <h2 className="mt-1 font-serif text-3xl text-ink sm:text-4xl">Every counted weekend</h2>
         </div>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search date, event, file" className="rounded-full border border-line bg-white px-3 py-2 text-sm" />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search date, event, file" className="rounded-full border border-line bg-paper px-3 py-2 text-sm text-ink" />
       </header>
       <Card className="overflow-hidden p-0">
         <div className="max-h-[70vh] overflow-auto">
           <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="sticky top-0 bg-white text-xs uppercase tracking-wide text-slate">
+            <thead className="table-head text-xs uppercase tracking-wide text-slate">
               <tr>
                 {([
                   ["sunday", "Weekend"],
@@ -176,7 +176,7 @@ export function ExplorerView({ anomalies }: { anomalies: boolean }) {
             </thead>
             <tbody>
               {rows.map((weekend) => (
-                <tr key={weekend.sunday} className="cursor-pointer border-t border-line tabular hover:bg-stone-50" onClick={() => setSelected(weekend)}>
+                <tr key={weekend.sunday} className="data-row cursor-pointer border-t border-line tabular" onClick={() => setSelected(weekend)}>
                   <td className="px-3 py-2 font-medium">{formatWeekend(weekend.saturday, weekend.sunday)}</td>
                   <td className="px-3 py-2">{formatInt(weekend.total)}</td>
                   <td className="px-3 py-2">{formatInt(weekend.kids)}</td>
@@ -199,7 +199,7 @@ export function ExplorerView({ anomalies }: { anomalies: boolean }) {
 
 function Pill({ label, value, emphasis = false }: { label: string; value: number; emphasis?: boolean }) {
   return (
-    <Card className={emphasis ? "border-amber/50 bg-amber-50" : ""}>
+    <Card className={emphasis ? "border-gold/50 bg-gold-soft" : ""}>
       <Eyebrow>{label}</Eyebrow>
       <p className="tabular mt-2 text-3xl font-semibold">{formatInt(value)}</p>
     </Card>
@@ -245,7 +245,7 @@ function formatAnomalyValue(value: number | null): string {
 
 function AnomalyRow({ anomaly }: { anomaly: Anomaly }) {
   return (
-    <tr className="border-t border-line align-top">
+    <tr className="data-row border-t border-line align-top">
       <td className="py-2 pr-2 tabular">{anomaly.id}</td>
       <td className="whitespace-nowrap px-2 py-2 tabular">{anomaly.date ?? anomaly.period}</td>
       <td className="px-2 py-2">{anomaly.category}</td>
@@ -273,15 +273,15 @@ function Drawer({ weekend, onClose }: { weekend: Weekend; onClose: () => void })
   const rolledUp = extras.length === 0 && sliceHeadcount(other) > 0;
   const holidaySunday = extras.length > 0 && sliceHeadcount(weekend.services.sun9) === 0 && sliceHeadcount(weekend.services.sun1045) === 0;
   return (
-    <div className="no-print fixed inset-0 z-40 flex justify-end bg-ink/30">
+    <div className="drawer-backdrop no-print fixed inset-0 z-40 flex justify-end bg-scrim">
       <button type="button" className="flex-1 cursor-default" aria-label="Close weekend detail" onClick={onClose} />
-      <aside className="h-full w-full max-w-lg overflow-y-auto bg-alabaster p-5 shadow-2xl">
+      <aside className="drawer-sheet h-full w-full max-w-lg overflow-y-auto border-l border-line bg-alabaster p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <Eyebrow>Weekend detail</Eyebrow>
             <h3 className="font-serif text-3xl text-ink">{formatWeekend(weekend.saturday, weekend.sunday)}</h3>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full px-3 py-1 text-sm text-slate">Close</button>
+          <button type="button" onClick={onClose} className="tool-btn text-sm text-slate">Close</button>
         </div>
         <p className="mt-3 tabular text-4xl font-semibold">{formatInt(weekend.total)}</p>
         <p className="text-sm text-slate">{formatRatio(ratio)} kids per volunteer · {weekend.tags.join(" · ") || "Regular weekend"}</p>

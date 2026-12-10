@@ -10,7 +10,7 @@ export function Filters() {
   const shownYears = years.length ? years : YEARS;
 
   return (
-    <div className="no-print flex flex-col gap-3 rounded-2xl border border-line bg-white px-3 py-3 sm:px-4">
+    <div className="panel no-print flex flex-col gap-3 rounded-2xl px-3 py-3 sm:px-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">Year</span>
         <button
@@ -77,7 +77,7 @@ export function Filters() {
 }
 
 function chip(active: boolean): string {
-  return `rounded-full px-3 py-1 text-xs font-semibold transition ${
-    active ? "bg-cobalt text-white" : "bg-stone-100 text-slate hover:bg-stone-200"
+  return `pill rounded-full px-3 py-1 text-xs font-semibold ${
+    active ? "bg-cobalt text-on-cobalt" : "bg-mist text-slate hover:bg-mist-deep"
   }`;
 }

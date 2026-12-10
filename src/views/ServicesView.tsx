@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTip, axisTick } from "../components/Charts";
+import { ChartTip, SoftFill, axisTick, chartCursor, legendStyle, stroke } from "../components/Charts";
 import { Card, Eyebrow } from "../components/ui";
 import { useApp } from "../context/AppState";
 import { formatWeekend } from "../lib/dates";
@@ -10,7 +10,7 @@ import { extraHeadcount, extraKids, listExtraServices, sliceHeadcount, sliceKids
 import { SERVICE_LABELS, type ServiceKey, type Weekend } from "../lib/types";
 
 const KEYS = ["sat5", "sun9", "sun1045"] as const;
-const COLORS: Record<ServiceKey, string> = { sat5: "#D97706", sun9: "#0D9488", sun1045: "#0F4C81", other: "#94A3B8" };
+const COLORS: Record<ServiceKey, string> = { sat5: stroke.sat5, sun9: stroke.sun9, sun1045: stroke.sun1045, other: stroke.other };
 
 function kids(weekend: Weekend, key: ServiceKey): number {
   return sliceKids(weekend.services[key]);
@@ -85,7 +85,7 @@ export function ServicesView() {
           </p>
           <div className="mt-3 max-h-80 overflow-auto" data-holiday-services>
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="sticky top-0 bg-white text-xs uppercase tracking-wide text-slate">
+              <thead className="table-head text-xs uppercase tracking-wide text-slate">
                 <tr>
                   <th className="py-2 font-medium">Weekend</th>
                   <th className="py-2 font-medium">Service</th>
@@ -103,7 +103,7 @@ export function ServicesView() {
                   const extras = listExtraServices(weekend);
                   const closed = sliceHeadcount(weekend.services.sun9) === 0 && sliceHeadcount(weekend.services.sun1045) === 0;
                   return extras.map((service, index) => (
-                    <tr key={`${weekend.sunday}-${service.name}`} className="border-t border-line tabular">
+                    <tr key={`${weekend.sunday}-${service.name}`} className="data-row border-t border-line tabular">
                       <td className="py-2 pr-3 font-medium">
                         {index === 0 ? (
                           <>
@@ -141,16 +141,22 @@ export function ServicesView() {
         <div className="mt-3 h-80">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rows} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E7E5E4" vertical={false} />
+              <defs>
+                {KEYS.map((key) => (
+                  <SoftFill key={key} id={`svc-${key}`} color={COLORS[key]} strong />
+                ))}
+                <SoftFill id="svc-other" color={COLORS.other} strong />
+              </defs>
+              <CartesianGrid stroke={stroke.grid} strokeDasharray="3 8" vertical={false} />
               <XAxis dataKey="sunday" tick={axisTick} minTickGap={32} tickFormatter={(value: string) => value.slice(2, 7)} />
               <YAxis tick={axisTick} width={44} tickFormatter={(value: number) => formatInt(value)} />
-              <Tooltip content={<ChartTip />} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Tooltip content={<ChartTip />} cursor={chartCursor} />
+              <Legend wrapperStyle={legendStyle} />
               {KEYS.map((key) => (
-                <Area key={key} type="monotone" dataKey={key} name={SERVICE_LABELS[key]} stackId="kids" stroke={COLORS[key]} fill={COLORS[key]} fillOpacity={0.85} isAnimationActive={false} />
+                <Area key={key} type="monotone" dataKey={key} name={SERVICE_LABELS[key]} stackId="kids" stroke={COLORS[key]} fill={`url(#svc-${key})`} isAnimationActive={false} />
               ))}
               {rows.some((row) => Number(row.other) > 0) ? (
-                <Area type="monotone" dataKey="other" name="Holiday / other hours" stackId="kids" stroke={COLORS.other} fill={COLORS.other} fillOpacity={0.9} isAnimationActive={false} />
+                <Area type="monotone" dataKey="other" name="Holiday / other hours" stackId="kids" stroke={COLORS.other} fill="url(#svc-other)" isAnimationActive={false} />
               ) : null}
             </ComposedChart>
           </ResponsiveContainer>
@@ -161,11 +167,11 @@ export function ServicesView() {
         <div className="mt-3 h-72">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rows} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E7E5E4" vertical={false} />
+              <CartesianGrid stroke={stroke.grid} strokeDasharray="3 8" vertical={false} />
               <XAxis dataKey="sunday" tick={axisTick} minTickGap={32} tickFormatter={(value: string) => value.slice(2, 7)} />
               <YAxis tick={axisTick} width={44} tickFormatter={(value: number) => formatInt(value)} />
-              <Tooltip content={<ChartTip />} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Tooltip content={<ChartTip />} cursor={chartCursor} />
+              <Legend wrapperStyle={legendStyle} />
               {KEYS.map((key) => (
                 <Line key={key} type="monotone" dataKey={`${key}Total`} name={SERVICE_LABELS[key]} stroke={COLORS[key]} dot={false} strokeWidth={2} isAnimationActive={false} />
               ))}
@@ -194,7 +200,7 @@ export function ServicesView() {
             </thead>
             <tbody>
               {summary.map((row) => (
-                <tr key={row.key} className="border-t border-line tabular">
+                <tr key={row.key} className="data-row border-t border-line tabular">
                   <td className="py-2 font-medium">{SERVICE_LABELS[row.key]}</td>
                   <td className="py-2 text-right">{formatInt(row.share * 100)}%</td>
                   <td className="py-2 text-right">{formatInt(row.nowKids)}</td>

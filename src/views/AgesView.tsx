@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTip, axisTick } from "../components/Charts";
+import { ChartTip, SoftFill, axisTick, chartCursor, legendStyle, stroke } from "../components/Charts";
 import { Card, Eyebrow } from "../components/ui";
 import { useApp } from "../context/AppState";
 import { formatWeekend } from "../lib/dates";
@@ -55,7 +55,7 @@ export function AgesView() {
         <Eyebrow>Age groups and pipeline</Eyebrow>
         <h2 className="mt-1 font-serif text-3xl text-ink sm:text-4xl">Nursery, preschool, and the elementary rooms they grow into</h2>
       </header>
-      <Card className="border-amber/40 bg-amber/[0.06]">
+      <Card className="border-gold/40 bg-gold-soft">
         <Eyebrow>Structural shift · August 23, 2026</Eyebrow>
         <h3 className="mt-1 font-serif text-2xl text-ink">The 3’s changed columns. The children did not vanish.</h3>
         <p className="mt-2 text-sm leading-6 text-ink">
@@ -72,15 +72,15 @@ export function AgesView() {
         <div className="mt-3 h-80">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rows} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E7E5E4" vertical={false} />
+              <CartesianGrid stroke={stroke.grid} strokeDasharray="3 8" vertical={false} />
               <XAxis dataKey="sunday" tick={axisTick} minTickGap={32} tickFormatter={(value: string) => value.slice(2, 7)} />
               <YAxis tick={axisTick} width={44} tickFormatter={(value: number) => formatInt(value)} />
-              <Tooltip content={<ChartTip />} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Line type="monotone" dataKey="nursery" name="Nursery" stroke="#0D9488" dot={false} strokeWidth={2} isAnimationActive={false} />
-              <Line type="monotone" dataKey="prek" name="Preschool" stroke="#D97706" dot={false} strokeWidth={2} isAnimationActive={false} />
-              <Line type="monotone" dataKey="elem" name="Elementary" stroke="#0F4C81" dot={false} strokeWidth={2} isAnimationActive={false} />
-              <ReferenceLine x="2026-08-23" stroke="#E11D48" strokeDasharray="4 4" label={{ value: "3's → Nursery", fill: "#9F1239", fontSize: 11, position: "insideTopRight" }} />
+              <Tooltip content={<ChartTip />} cursor={chartCursor} />
+              <Legend wrapperStyle={legendStyle} />
+              <Line type="monotone" dataKey="nursery" name="Nursery" stroke={stroke.nursery} dot={false} strokeWidth={2} isAnimationActive={false} />
+              <Line type="monotone" dataKey="prek" name="Preschool" stroke={stroke.prek} dot={false} strokeWidth={2} isAnimationActive={false} />
+              <Line type="monotone" dataKey="elem" name="Elementary" stroke={stroke.elem} dot={false} strokeWidth={2} isAnimationActive={false} />
+              <ReferenceLine x="2026-08-23" stroke={stroke.marker} strokeDasharray="4 4" label={{ value: "3's → Nursery", fill: "var(--chart-marker)", fontSize: 11, position: "insideTopRight" }} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -90,14 +90,19 @@ export function AgesView() {
         <div className="mt-3 h-64">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rows} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E7E5E4" vertical={false} />
+              <defs>
+                <SoftFill id="age-nursery" color={stroke.nursery} strong />
+                <SoftFill id="age-prek" color={stroke.prek} strong />
+                <SoftFill id="age-elem" color={stroke.elem} strong />
+              </defs>
+              <CartesianGrid stroke={stroke.grid} strokeDasharray="3 8" vertical={false} />
               <XAxis dataKey="sunday" tick={axisTick} minTickGap={32} tickFormatter={(value: string) => value.slice(2, 7)} />
               <YAxis tick={axisTick} width={44} />
-              <Tooltip content={<ChartTip />} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Area type="monotone" dataKey="nursery" name="Nursery" stackId="share" stroke="#0D9488" fill="#0D9488" isAnimationActive={false} />
-              <Area type="monotone" dataKey="prek" name="Preschool" stackId="share" stroke="#D97706" fill="#D97706" isAnimationActive={false} />
-              <Area type="monotone" dataKey="elem" name="Elementary" stackId="share" stroke="#0F4C81" fill="#0F4C81" isAnimationActive={false} />
+              <Tooltip content={<ChartTip />} cursor={chartCursor} />
+              <Legend wrapperStyle={legendStyle} />
+              <Area type="monotone" dataKey="nursery" name="Nursery" stackId="share" stroke={stroke.nursery} fill="url(#age-nursery)" isAnimationActive={false} />
+              <Area type="monotone" dataKey="prek" name="Preschool" stackId="share" stroke={stroke.prek} fill="url(#age-prek)" isAnimationActive={false} />
+              <Area type="monotone" dataKey="elem" name="Elementary" stackId="share" stroke={stroke.elem} fill="url(#age-elem)" isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -111,11 +116,14 @@ export function AgesView() {
         <div className="mt-3 h-56">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rows} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E7E5E4" vertical={false} />
+              <defs>
+                <SoftFill id="age-early" color={stroke.elem} />
+              </defs>
+              <CartesianGrid stroke={stroke.grid} strokeDasharray="3 8" vertical={false} />
               <XAxis dataKey="sunday" tick={axisTick} minTickGap={32} tickFormatter={(value: string) => value.slice(2, 7)} />
               <YAxis tick={axisTick} width={44} unit="%" />
-              <Tooltip content={<ChartTip />} />
-              <Line type="monotone" dataKey="earlyShare" name="Early childhood %" stroke="#0F4C81" dot={false} strokeWidth={2} isAnimationActive={false} />
+              <Tooltip content={<ChartTip />} cursor={chartCursor} />
+              <Area type="monotone" dataKey="earlyShare" name="Early childhood %" stroke={stroke.elem} fill="url(#age-early)" strokeWidth={2} dot={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -139,7 +147,7 @@ export function AgesView() {
 
 function Memo({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl bg-stone-50 px-3 py-3">
+    <div className="rounded-xl bg-mist px-3 py-3">
       <dt className="text-xs text-slate">{label}</dt>
       <dd className="tabular text-xl font-semibold">{formatInt(value)}</dd>
     </div>

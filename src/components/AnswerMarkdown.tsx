@@ -12,7 +12,7 @@ function inline(text: string, key: string): ReactNode[] {
     }
     if (part.startsWith("`") && part.endsWith("`")) {
       return (
-        <code key={`${key}-${index}`} className="rounded bg-stone-100 px-1 py-0.5 text-[0.92em]">
+        <code key={`${key}-${index}`} className="rounded bg-mist px-1 py-0.5 text-[0.92em]">
           {part.slice(1, -1)}
         </code>
       );
