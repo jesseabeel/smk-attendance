@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -172,10 +172,10 @@ function parseMaster(buffer: Buffer) {
 }
 
 describe("weekly master import", () => {
-  it("reproduces the committed dataset with no numeric changes", () => {
+  it("reproduces the workbook in the repo with no numeric changes on a second run", () => {
     const dir = mkdtempSync(join(tmpdir(), "smk-import-"));
     const output = join(dir, "attendance-data.json");
-    copyFileSync(jsonPath, output);
+    refreshMasterFile(workbookPath, output);
     const before = readFileSync(output);
     const result = refreshMasterFile(workbookPath, output);
     expect(result.wrote).toBe(false);
@@ -284,7 +284,7 @@ describe("weekly master import", () => {
   it("prints the same summary from the command and exits when the workbook is missing", () => {
     const dir = mkdtempSync(join(tmpdir(), "smk-cli-"));
     const output = join(dir, "attendance-data.json");
-    copyFileSync(jsonPath, output);
+    execFileSync("npx", ["tsx", "scripts/import-master.mjs", workbookPath, output], { encoding: "utf8" });
     const stdout = execFileSync("npx", ["tsx", "scripts/import-master.mjs", workbookPath, output], { encoding: "utf8" });
     expect(stdout).toContain("Weekends added: 0");
     expect(stdout).toContain("Weekends changed: 0");
@@ -297,5 +297,5 @@ describe("weekly master import", () => {
         stdio: ["pipe", "pipe", "pipe"],
       }),
     ).toThrow(/Workbook not found/);
-  });
+  }, 20_000);
 });

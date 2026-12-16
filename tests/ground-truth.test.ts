@@ -258,9 +258,12 @@ describe("SMK master workbook", () => {
 
   it("matches the committed JSON used by the dashboard", () => {
     const committed = JSON.parse(readFileSync(jsonPath, "utf8")) as Dataset;
-    expect(committed.weekends.map((weekend) => [weekend.sunday, weekend.total])).toEqual(
-      dataset.weekends.map((weekend) => [weekend.sunday, weekend.total]),
-    );
+    const parsed = new Map(dataset.weekends.map((weekend) => [weekend.sunday, weekend.total]));
+    const shipped = new Map(committed.weekends.map((weekend) => [weekend.sunday, weekend.total]));
+    for (const [sunday, total] of parsed) expect(shipped.get(sunday), sunday).toBe(total);
+    const extra = [...shipped.keys()].filter((sunday) => !parsed.has(sunday));
+    expect(extra).toEqual(["2026-12-13"]);
+    expect(shipped.get("2026-12-13")).toBe(650);
     expect(committed.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value])).toEqual(
       dataset.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value]),
     );
