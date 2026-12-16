@@ -17,6 +17,37 @@ import { compareServiceNames } from "./services";
 
 const OFFICIAL = new Set(["Kids Elem", "Kids PreK", "Kids Nursery", "Volunteer", "Staff"]);
 
+const MEMO_CATEGORIES = new Set([
+  "Elevate Kids",
+  "Elevate Volunteer",
+  "Parents/Other Adults",
+  "Midweek AWANA",
+  "Special Event",
+]);
+
+const KNOWN_CATEGORIES = new Set([...OFFICIAL, ...MEMO_CATEGORIES]);
+
+/** Columns the Data table must have. Extra columns are fine; a missing one would drop or mis-file weekends. */
+const REQUIRED_DATA_COLUMNS = [
+  "Date",
+  "Weekend Of (Sun)",
+  "Year",
+  "Month",
+  "Service",
+  "Section",
+  "Room/Class",
+  "Role",
+  "Category",
+  "In Grid",
+  "Count",
+  "Event",
+  "Source File",
+  "Notes/Context",
+  "Fill method",
+];
+
+const MONTH_HEADERS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 const OUTLIER_TAGS = new Set(["easter", "kids-blast", "winter-blast", "nursery-only"]);
 
 export class ParseError extends Error {
@@ -201,6 +232,274 @@ function sheetMatrix(sheet: XLSX.WorkSheet): Matrix {
   return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null }) as Matrix;
 }
 
+function yearFromSheetName(name: string): number | null {
+  const match = name.trim().match(/^(20\d{2})$/);
+  return match ? Number(match[1]) : null;
+}
+
+function sheetNumber(value: unknown, context: string): number {
+  if (value == null || value === "") return 0;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim().replace(/,/g, "");
+    if (trimmed === "") return 0;
+    if (Number.isFinite(Number(trimmed))) return Number(trimmed);
+  }
+  throw new ParseError(`${context} is "${asText(value)}", not a number. The year-tab layout was not recognized, so weekends on that sheet cannot be checked.`);
+}
+
+function isMemoLabel(label: string): boolean {
+  return (
+    label === "Elevate Kids" ||
+    label === "Elevate Volunteer" ||
+    label === "Parents/Other Adults" ||
+    label === "Special Event" ||
+    label.startsWith("Midweek AWANA") ||
+    label.startsWith("Christmas Eve")
+  );
+}
+
+interface YearGrid {
+  elem: number[];
+  prek: number[];
+  nursery: number[];
+  volunteer: number[];
+  staff: number[];
+  total: number[];
+  weekends: number[];
+  elevateKids: number[];
+  elevateVolunteers: number[];
+  parents: number[];
+  awana: number[];
+  special: number[];
+  christmas: number[];
+  yearTotals: Record<string, number>;
+}
+
+function emptyMonths(): number[] {
+  return Array.from({ length: 12 }, () => 0);
+}
+
+function emptyYearGrid(): YearGrid {
+  return {
+    elem: emptyMonths(),
+    prek: emptyMonths(),
+    nursery: emptyMonths(),
+    volunteer: emptyMonths(),
+    staff: emptyMonths(),
+    total: emptyMonths(),
+    weekends: emptyMonths(),
+    elevateKids: emptyMonths(),
+    elevateVolunteers: emptyMonths(),
+    parents: emptyMonths(),
+    awana: emptyMonths(),
+    special: emptyMonths(),
+    christmas: emptyMonths(),
+    yearTotals: {},
+  };
+}
+
+function readMonthRow(row: unknown[], label: string, year: number): { months: number[]; yearTotal: number } {
+  const months = MONTH_HEADERS.map((_, index) => sheetNumber(row[index + 1], `The ${year} sheet ${label} column ${MONTH_HEADERS[index]}`));
+  const yearTotal = sheetNumber(row[13], `The ${year} sheet ${label} Year Total`);
+  return { months, yearTotal };
+}
+
+function sheetForYear(workbook: XLSX.WorkBook, year: number): XLSX.WorkSheet | undefined {
+  const name = workbook.SheetNames.find((sheetName) => yearFromSheetName(sheetName) === year);
+  return name ? workbook.Sheets[name] : undefined;
+}
+
+function readYearGrid(workbook: XLSX.WorkBook, year: number): YearGrid {
+  const sheet = sheetForYear(workbook, year);
+  if (!sheet) {
+    throw new ParseError(`The ${year} sheet is missing.`);
+  }
+  const rows = sheetMatrix(sheet);
+  const headerIndex = rows.findIndex((row) => {
+    if (asText(row?.[0]).toLowerCase() !== "monthly totals") return false;
+    return MONTH_HEADERS.every((month, index) => asText(row?.[index + 1]).toLowerCase() === month.toLowerCase());
+  });
+  if (headerIndex < 0) {
+    throw new ParseError(
+      `The ${year} sheet has no Monthly totals header (Jan–Dec). Expected the same layout as the other year tabs. Refusing to import so weekends are not dropped.`,
+    );
+  }
+  const header = rows[headerIndex] ?? [];
+  if (!/year total/i.test(asText(header[13]))) {
+    throw new ParseError(
+      `The ${year} sheet’s Monthly totals header is missing the Year Total column. The year-tab layout was not recognized.`,
+    );
+  }
+
+  const grid = emptyYearGrid();
+  const official = new Map<string, keyof YearGrid>([
+    ["Kids Elem", "elem"],
+    ["Kids PreK", "prek"],
+    ["Kids Nursery", "nursery"],
+    ["Volunteer", "volunteer"],
+    ["Staff", "staff"],
+    ["Total", "total"],
+    ["Weekends counted", "weekends"],
+  ]);
+  const seen = new Set<string>();
+  for (let index = headerIndex + 1; index < rows.length; index += 1) {
+    const label = asText(rows[index]?.[0]);
+    if (!label) break;
+    const key = official.get(label);
+    if (!key || key === "yearTotals") {
+      throw new ParseError(
+        `The ${year} sheet has an unexpected row "${label}" in the monthly totals block. Expected Kids Elem, Kids PreK, Kids Nursery, Volunteer, Staff, Total, and Weekends counted.`,
+      );
+    }
+    const parsed = readMonthRow(rows[index] ?? [], label, year);
+    grid[key] = parsed.months;
+    grid.yearTotals[label] = parsed.yearTotal;
+    seen.add(label);
+  }
+  for (const label of official.keys()) {
+    if (!seen.has(label)) {
+      throw new ParseError(
+        `The ${year} sheet is missing the "${label}" row under Monthly totals. The year-tab layout was not recognized, so weekends on that sheet cannot be checked.`,
+      );
+    }
+  }
+
+  const memoIndex = rows.findIndex((row, index) => index > headerIndex && /^kept out of the total/i.test(asText(row?.[0])));
+  if (memoIndex < 0) {
+    throw new ParseError(
+      `The ${year} sheet is missing the "Kept out of the Total (memo)" block. Elevate, parents, AWANA, and Christmas Eve rows could not be checked.`,
+    );
+  }
+  const memoHeader = rows[memoIndex] ?? [];
+  if (!MONTH_HEADERS.every((month, index) => asText(memoHeader[index + 1]).toLowerCase() === month.toLowerCase())) {
+    throw new ParseError(`The ${year} sheet’s memo header is not Jan–Dec. The year-tab layout was not recognized.`);
+  }
+  const memoSeen = new Set<string>();
+  for (let index = memoIndex + 1; index < rows.length; index += 1) {
+    const label = asText(rows[index]?.[0]);
+    if (!label) break;
+    if (!isMemoLabel(label)) {
+      if (label.length > 40) break;
+      throw new ParseError(
+        `The ${year} sheet has an unexpected memo row "${label}". Expected Elevate Kids, Elevate Volunteer, Parents/Other Adults, Midweek AWANA, Special Event, and Christmas Eve services.`,
+      );
+    }
+    const parsed = readMonthRow(rows[index] ?? [], label, year);
+    const target = label.startsWith("Midweek AWANA")
+      ? "awana"
+      : label.startsWith("Christmas Eve")
+        ? "christmas"
+        : label === "Elevate Kids"
+          ? "elevateKids"
+          : label === "Elevate Volunteer"
+            ? "elevateVolunteers"
+            : label === "Parents/Other Adults"
+              ? "parents"
+              : "special";
+    grid[target] = parsed.months;
+    grid.yearTotals[label] = parsed.yearTotal;
+    memoSeen.add(target);
+  }
+  for (const target of ["elevateKids", "elevateVolunteers", "parents", "awana", "special", "christmas"] as const) {
+    if (!memoSeen.has(target)) {
+      throw new ParseError(
+        `The ${year} sheet is missing a memo row (${target}). The year-tab layout was not recognized, so those counts cannot be checked.`,
+      );
+    }
+  }
+  return grid;
+}
+
+function tallyYear(weekends: Weekend[], year: number): YearGrid {
+  const grid = emptyYearGrid();
+  for (const weekend of weekends) {
+    if (weekend.year !== year) continue;
+    const month = weekend.month - 1;
+    if (month < 0 || month > 11) {
+      throw new ParseError(`Weekend ${weekend.sunday} has a month outside 1–12.`);
+    }
+    grid.elevateKids[month] += weekend.memo.elevateKids;
+    grid.elevateVolunteers[month] += weekend.memo.elevateVolunteers;
+    grid.parents[month] += weekend.memo.parentsOtherAdults;
+    grid.awana[month] += weekend.memo.awana;
+    grid.special[month] += weekend.memo.specialEvent;
+    grid.christmas[month] += weekend.memo.christmasEve;
+    if (!weekend.counted) continue;
+    grid.elem[month] += weekend.elem;
+    grid.prek[month] += weekend.prek;
+    grid.nursery[month] += weekend.nursery;
+    grid.volunteer[month] += weekend.volunteer;
+    grid.staff[month] += weekend.staff;
+    grid.total[month] += weekend.total;
+    grid.weekends[month] += 1;
+  }
+  return grid;
+}
+
+function sumMonths(values: number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+function reconcileYearTabs(workbook: XLSX.WorkBook, weekends: Weekend[]) {
+  const sheetYears = workbook.SheetNames.map((name) => yearFromSheetName(name)).filter((year): year is number => year != null);
+  if (sheetYears.length === 0) {
+    throw new ParseError(
+      "This workbook has Data and Summary sheets but no year tabs (sheets named 2021, 2022, and so on). The master layout was not recognized, so weekends cannot be checked against the monthly totals.",
+    );
+  }
+
+  const dataYears = new Set(weekends.map((weekend) => weekend.year));
+  for (const year of [...dataYears].sort()) {
+    if (!sheetYears.includes(year)) {
+      const counted = weekends.filter((weekend) => weekend.year === year && weekend.counted).length;
+      throw new ParseError(
+        `Data includes ${counted} counted weekend${counted === 1 ? "" : "s"} in ${year}, but there is no sheet named ${year}. Add a ${year} tab with the same monthly layout as the other year tabs before importing, so a weekend cannot be dropped.`,
+      );
+    }
+  }
+
+  const comparable: { label: string; sheetKey: string; field: keyof YearGrid }[] = [
+    { label: "Kids Elem", sheetKey: "Kids Elem", field: "elem" },
+    { label: "Kids PreK", sheetKey: "Kids PreK", field: "prek" },
+    { label: "Kids Nursery", sheetKey: "Kids Nursery", field: "nursery" },
+    { label: "Volunteer", sheetKey: "Volunteer", field: "volunteer" },
+    { label: "Staff", sheetKey: "Staff", field: "staff" },
+    { label: "Total", sheetKey: "Total", field: "total" },
+    { label: "Weekends counted", sheetKey: "Weekends counted", field: "weekends" },
+    { label: "Elevate Kids", sheetKey: "Elevate Kids", field: "elevateKids" },
+    { label: "Elevate Volunteer", sheetKey: "Elevate Volunteer", field: "elevateVolunteers" },
+    { label: "Parents/Other Adults", sheetKey: "Parents/Other Adults", field: "parents" },
+    { label: "Midweek AWANA", sheetKey: "Midweek AWANA (all roles)", field: "awana" },
+    { label: "Special Event", sheetKey: "Special Event", field: "special" },
+    { label: "Christmas Eve services", sheetKey: "Christmas Eve services", field: "christmas" },
+  ];
+
+  for (const year of sheetYears.sort()) {
+    const sheet = readYearGrid(workbook, year);
+    const data = tallyYear(weekends, year);
+    for (const row of comparable) {
+      const fromSheet = sheet[row.field];
+      const fromData = data[row.field];
+      if (!Array.isArray(fromSheet) || !Array.isArray(fromData)) continue;
+      for (let month = 0; month < 12; month += 1) {
+        if (fromSheet[month] !== fromData[month]) {
+          throw new ParseError(
+            `The ${year} sheet’s ${MONTH_HEADERS[month]} ${row.label} is ${fromSheet[month].toLocaleString("en-US")}, but the Data sheet sums to ${fromData[month].toLocaleString("en-US")}. Refusing to import so a weekend is not dropped. Add the weekend to the Data table, recalculate the year tab in Excel, and save.`,
+          );
+        }
+      }
+      const sheetYearTotal = sheet.yearTotals[row.sheetKey];
+      const dataYearTotal = sumMonths(fromData);
+      if (sheetYearTotal != null && sheetYearTotal !== dataYearTotal) {
+        throw new ParseError(
+          `The ${year} sheet’s Year Total for ${row.label} is ${sheetYearTotal.toLocaleString("en-US")}, but the Data sheet sums to ${dataYearTotal.toLocaleString("en-US")}. Refusing to import so a weekend is not dropped. Recalculate the year tab in Excel and save.`,
+        );
+      }
+    }
+  }
+}
+
 function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
   const dataSheet = workbook.Sheets.Data;
   const summarySheet = workbook.Sheets.Summary;
@@ -209,17 +508,44 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
     throw new ParseError("This workbook is missing the Data or Summary sheet, so it is not the SMK master.");
   }
 
+  const headerRow = (sheetMatrix(dataSheet)[0] ?? []).map((cell) => asText(cell));
+  const missingColumns = REQUIRED_DATA_COLUMNS.filter((column) => !headerRow.includes(column));
+  if (missingColumns.length > 0) {
+    throw new ParseError(
+      `The Data sheet is missing column(s): ${missingColumns.join(", ")}. Expected the SMK master table (Weekend Of (Sun), Category, Count, In Grid, and the other room columns). Refusing to import so weekends are not dropped.`,
+    );
+  }
+
   const records = XLSX.utils.sheet_to_json<Record<string, unknown>>(dataSheet, {
     defval: null,
     raw: true,
   });
   const buckets = new Map<string, Bucket>();
 
-  for (const row of records) {
+  records.forEach((row, index) => {
+    const sheetRow = index + 2;
+    const rawCount = row.Count;
+    const count = asNumber(rawCount);
+    if (count == null) {
+      if (rawCount != null && asText(rawCount) !== "") {
+        throw new ParseError(
+          `Data row ${sheetRow} has a count of "${asText(rawCount)}" that is not a number. Blank cells are allowed; other values are not.`,
+        );
+      }
+      return;
+    }
     const sunday = isoFromUnknown(row["Weekend Of (Sun)"]);
-    if (!sunday) continue;
-    const count = asNumber(row.Count);
-    if (count == null) continue;
+    if (!sunday) {
+      throw new ParseError(
+        `Data row ${sheetRow} has a count of ${count} but no Weekend Of (Sun) date, so that weekend would be dropped.`,
+      );
+    }
+    const category = asText(row.Category);
+    if (!KNOWN_CATEGORIES.has(category)) {
+      throw new ParseError(
+        `Data row ${sheetRow} (${sunday}) has category "${category || "(blank)"}", which is not an official row (Kids Elem, Kids PreK, Kids Nursery, Volunteer, Staff) or a memo row (Elevate, Parents/Other Adults, Midweek AWANA, Special Event). Refusing to drop ${count} from that weekend.`,
+      );
+    }
     let bucket = buckets.get(sunday);
     if (!bucket) {
       bucket = freshBucket();
@@ -243,7 +569,6 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
     const fill = asText(row["Fill method"]);
     if (fill) bucket.fills.add(fill);
 
-    const category = asText(row.Category);
     const section = asText(row.Section);
     const role = asText(row.Role);
     const room = asText(row["Room/Class"]);
@@ -252,7 +577,7 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
 
     if (!counted && OFFICIAL.has(category)) {
       bucket.memo.christmasEve += count;
-      continue;
+      return;
     }
     if (!counted || !OFFICIAL.has(category)) {
       if (category === "Elevate Kids") bucket.memo.elevateKids += count;
@@ -260,7 +585,7 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
       else if (category === "Parents/Other Adults") bucket.memo.parentsOtherAdults += count;
       else if (category === "Midweek AWANA") bucket.memo.awana += count;
       else if (category === "Special Event") bucket.memo.specialEvent += count;
-      continue;
+      return;
     }
 
     const key = serviceKey(serviceName);
@@ -283,25 +608,32 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
         if (isNumberedThreesRoom(room)) slice.threesRooms += count;
       }
     }
-  }
+  });
 
   const weekends = [...buckets.entries()]
     .map(([sunday, bucket]) => finalizeWeekend(sunday, bucket))
     .sort((a, b) => (a.sunday < b.sunday ? -1 : 1));
+
+  reconcileYearTabs(workbook, weekends);
 
   if (weekends.length < 50) {
     throw new ParseError(`The Data sheet only produced ${weekends.length} weekends. The master should hold every counted weekend from 2021 onward.`);
   }
 
   const summaryRows = sheetMatrix(summarySheet);
-  const builtLine = asText(summaryRows[1]?.[0]);
+  const builtLine = summaryRows.map((row) => asText(row?.[0])).find((text) => /Built\s+[A-Za-z]+\s+\d{1,2},\s+\d{4}/.test(text)) ?? "";
   const builtMatch = builtLine.match(/Built\s+([A-Za-z]+\s+\d{1,2},\s+\d{4})/);
+  if (!builtMatch) {
+    throw new ParseError(
+      'The Summary sheet does not say when the workbook was built. Expected a line like "Built Dec 09, 2026".',
+    );
+  }
 
   return {
     schemaVersion: 1,
     importedAt: new Date().toISOString(),
     sourceLabel: fileName || "SMK Attendance Master",
-    workbookBuilt: builtMatch?.[1] ?? "December 9, 2026",
+    workbookBuilt: builtMatch[1],
     dataRows: records.length,
     notes: readNotes(workbook),
     milestones: MILESTONES,

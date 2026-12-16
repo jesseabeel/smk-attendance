@@ -7,6 +7,13 @@ export const YEAR_COLORS: Record<number, string> = {
   2026: "var(--year-2026)",
 };
 
+const LATER_YEAR_COLORS = ["var(--chart-other)", "var(--chart-elem)", "var(--chart-prek)", "var(--chart-kids)"];
+
+/** Color for a year that is not in the 2021–2026 palette. Existing years keep their assigned color. */
+export function yearColor(year: number): string {
+  return YEAR_COLORS[year] ?? LATER_YEAR_COLORS[Math.abs(year) % LATER_YEAR_COLORS.length];
+}
+
 export const stroke = {
   grid: "var(--chart-grid)",
   total: "var(--chart-total)",
