@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTip, SoftFill, YEAR_COLORS, axisTick, chartCursor, stroke } from "../components/Charts";
+import { ChartTip, SoftFill, axisTick, chartCursor, stroke, yearColor } from "../components/Charts";
 import { Badge, Card, Eyebrow, Stat, TrendPill } from "../components/ui";
 import { useApp } from "../context/AppState";
 import { formatLongDate, formatMonth, formatWeekend } from "../lib/dates";
@@ -33,6 +33,18 @@ export function Overview() {
   const trend = useMemo(() => applyTrend(dataset.weekends, filters), [dataset, filters]);
   const latest = range.at(-1) ?? null;
   const focusYear = filters.year === "all" ? (latest?.year ?? 2026) : filters.year;
+  const newestYear = dataset.weekends.reduce(
+    (max, weekend) => (weekend.counted && weekend.year > max ? weekend.year : max),
+    0,
+  );
+  const accentYear = newestYear || focusYear;
+  const countedYears = dataset.weekends.filter((weekend) => weekend.counted).map((weekend) => weekend.year);
+  const yearSpan =
+    countedYears.length === 0
+      ? "2021–2026"
+      : Math.min(...countedYears) === Math.max(...countedYears)
+        ? String(Math.min(...countedYears))
+        : `${Math.min(...countedYears)}–${Math.max(...countedYears)}`;
 
   const officialYear = useMemo(
     () =>
@@ -168,7 +180,7 @@ export function Overview() {
         </Card>
         <Card hero className="lg:col-span-5">
           <Stat
-            label={fullYear ? `${focusYear} ${focusYear === 2026 ? "year to date" : "official total"}` : `${focusYear} in this date range`}
+            label={fullYear ? `${focusYear} ${focusYear === accentYear ? "year to date" : "official total"}` : `${focusYear} in this date range`}
             value={formatInt(ytd)}
             detail={
               <>
@@ -246,7 +258,7 @@ export function Overview() {
       <Card>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Eyebrow>2021–2026</Eyebrow>
+            <Eyebrow>{yearSpan}</Eyebrow>
             <h3 className="font-serif text-2xl text-ink">Attendance trajectory</h3>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
@@ -303,7 +315,7 @@ export function Overview() {
               onClick={() => setHiddenYears((current) => (current.includes(year) ? current.filter((item) => item !== year) : [...current, year]))}
               className={`pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${hiddenYears.includes(year) ? "bg-mist text-slate" : "bg-paper text-ink ring-1 ring-line"}`}
             >
-              <span className="h-2 w-2 rounded-full" style={{ background: YEAR_COLORS[year], opacity: hiddenYears.includes(year) ? 0.35 : 1 }} />
+              <span className="h-2 w-2 rounded-full" style={{ background: yearColor(year), opacity: hiddenYears.includes(year) ? 0.35 : 1 }} />
               {year}
             </button>
           ))}
@@ -316,7 +328,7 @@ export function Overview() {
               <YAxis tick={axisTick} width={48} tickFormatter={(value: number) => formatInt(value)} />
               <Tooltip content={<ChartTip />} cursor={chartCursor} />
               {years.filter((year) => !hiddenYears.includes(year)).map((year) => (
-                <Line key={year} type="monotone" dataKey={String(year)} name={String(year)} stroke={YEAR_COLORS[year]} strokeWidth={year === 2026 ? 2.5 : 1.5} dot={false} connectNulls={false} isAnimationActive={false} />
+                <Line key={year} type="monotone" dataKey={String(year)} name={String(year)} stroke={yearColor(year)} strokeWidth={year === accentYear ? 2.5 : 1.5} dot={false} connectNulls={false} isAnimationActive={false} />
               ))}
             </LineChart>
           </ResponsiveContainer>

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "import-data": "tsx scripts/import-workbook.mjs",
+    "import-master": "tsx scripts/import-master.mjs",
+    "import-data": "tsx scripts/import-master.mjs",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
