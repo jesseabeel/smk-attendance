@@ -143,7 +143,7 @@ export function Overview() {
         <Eyebrow>Executive overview</Eyebrow>
         <h2 className="mt-1 font-serif text-3xl text-ink sm:text-4xl">How the rooms are actually filling</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate">
-          Official weekend totals from the master workbook. Elevate, parents and other adults, AWANA, and Christmas Eve services kept off the grid are not in the total. {filters.excludeOutliers ? "Special-event weekends are out of the trend lines." : "Easter, Kids Blast, and Winter Blast are still in the lines, marked when you select them."}
+          Official weekend totals from the master workbook. In-grid guests count. Elevate, AWANA, out-of-grid guests, and Christmas Eve services kept off the grid do not. {filters.excludeOutliers ? "Special-event weekends are out of the trend lines." : "Easter, Kids Blast, and Winter Blast are still in the lines, marked when you select them."}
         </p>
       </header>
 
@@ -158,6 +158,7 @@ export function Overview() {
                   {formatWeekend(latest.saturday, latest.sunday)}
                   <span className="mt-1 block tabular">
                     Kids {formatInt(metricValue(latest, "kids", filters.service))} · Volunteers {formatInt(metricValue(latest, "volunteer", filters.service))} · Staff {formatInt(metricValue(latest, "staff", filters.service))}
+                    {latest.guests ? ` · Guests ${formatInt(latest.guests)}` : ""}
                   </span>
                   <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <TrendPill value={vs4}>{formatDelta(vs4)}</TrendPill>

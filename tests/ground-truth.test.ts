@@ -258,12 +258,21 @@ describe("SMK master workbook", () => {
 
   it("matches the committed JSON used by the dashboard", () => {
     const committed = JSON.parse(readFileSync(jsonPath, "utf8")) as Dataset;
-    const parsed = new Map(dataset.weekends.map((weekend) => [weekend.sunday, weekend.total]));
-    const shipped = new Map(committed.weekends.map((weekend) => [weekend.sunday, weekend.total]));
-    for (const [sunday, total] of parsed) expect(shipped.get(sunday), sunday).toBe(total);
-    const extra = [...shipped.keys()].filter((sunday) => !parsed.has(sunday));
-    expect(extra).toEqual(["2026-12-13"]);
-    expect(shipped.get("2026-12-13")).toBe(650);
+    const shippedBySunday = new Map(committed.weekends.map((weekend) => [weekend.sunday, weekend]));
+    for (const weekend of dataset.weekends) {
+      const shipped = shippedBySunday.get(weekend.sunday);
+      expect(shipped, weekend.sunday).toBeTruthy();
+      // The workbook copy in the repo still keeps guests out of the grid. The shipped JSON counts them.
+      expect(shipped!.total, weekend.sunday).toBe(weekend.total + (shipped!.guests ?? 0));
+      expect(weekend.memo.parentsOtherAdults, weekend.sunday).toBe(shipped!.guests ?? 0);
+    }
+    const extra = committed.weekends.filter((weekend) => !dataset.weekends.some((item) => item.sunday === weekend.sunday));
+    expect(extra.map((weekend) => weekend.sunday)).toEqual(["2026-12-13"]);
+    expect(extra[0]?.total).toBe(735);
+    expect(extra[0]?.guests).toBe(85);
+    const ytd = committed.weekends.filter((weekend) => weekend.year === 2026 && weekend.counted);
+    expect(ytd.reduce((sum, weekend) => sum + weekend.total, 0)).toBe(32929);
+    expect(ytd).toHaveLength(50);
     expect(committed.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value])).toEqual(
       dataset.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value]),
     );

@@ -35,6 +35,11 @@ export interface Slice {
   volAdult: number;
   volStudent: number;
   volEstimated: number;
+  /**
+   * Parents/Other Adults with In Grid = Y. Counted in the weekend total and labeled Guests.
+   * Omitted when this service has none, so older weekends stay unchanged.
+   */
+  guests?: number;
   /** 3-year-olds in rooms 111/113 or a “3's” class, including Ministry Platform's “3's (MP)”. */
   threes: number;
   /** Rooms explicitly numbered 111 or 113. Excludes the lumped “3's (MP)” row. */
@@ -59,6 +64,8 @@ export interface ExtraService {
   nursery: number;
   volunteer: number;
   staff: number;
+  /** In-grid guests at this service time. Omitted when there are none. */
+  guests?: number;
 }
 
 export interface Weekend {
@@ -74,6 +81,8 @@ export interface Weekend {
   nursery: number;
   volunteer: number;
   staff: number;
+  /** In-grid Parents/Other Adults, labeled Guests. Omitted when the weekend has none. */
+  guests?: number;
   services: Record<ServiceKey, Slice>;
   otherServiceNames: string[];
   /**

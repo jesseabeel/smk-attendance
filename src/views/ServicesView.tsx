@@ -51,6 +51,7 @@ export function ServicesView() {
     const nowVol = recent.reduce((sum, weekend) => sum + weekend.services[key].volunteer, 0);
     const nowKidSum = recent.reduce((sum, weekend) => sum + kids(weekend, key), 0);
     const staff = recent.reduce((sum, weekend) => sum + weekend.services[key].staff, 0);
+    const guests = recent.reduce((sum, weekend) => sum + (weekend.services[key].guests ?? 0), 0);
     return {
       key,
       nowKids,
@@ -58,6 +59,7 @@ export function ServicesView() {
       ratio: kidVolunteerRatio(nowKidSum, nowVol),
       volunteer: recent.length ? nowVol / recent.length : 0,
       staff: recent.length ? staff / recent.length : 0,
+      guests: recent.length ? guests / recent.length : 0,
       share: 0,
     };
   });
@@ -195,6 +197,7 @@ export function ServicesView() {
                 <th className="py-2 text-right font-medium">Vs last year</th>
                 <th className="py-2 text-right font-medium">Volunteers</th>
                 <th className="py-2 text-right font-medium">Staff present</th>
+                <th className="py-2 text-right font-medium">Guests</th>
                 <th className="py-2 text-right font-medium">Kids / volunteer</th>
               </tr>
             </thead>
@@ -207,6 +210,7 @@ export function ServicesView() {
                   <td className={`py-2 text-right ${deltaClass(row.delta)}`}>{formatDelta(row.delta)}</td>
                   <td className="py-2 text-right">{formatInt(row.volunteer)}</td>
                   <td className="py-2 text-right">{formatInt(row.staff)}</td>
+                  <td className="py-2 text-right">{formatInt(row.guests)}</td>
                   <td className="py-2 text-right">{formatRatio(row.ratio)}</td>
                 </tr>
               ))}

@@ -146,7 +146,7 @@ function weekendDetail(weekend: Weekend, question: string): string {
   const parts = [
     lead,
     "",
-    `Official total **${formatInt(weekend.total)}** · kids ${formatInt(weekend.kids)} · elementary ${formatInt(weekend.elem)} · preschool ${formatInt(weekend.prek)} · nursery ${formatInt(weekend.nursery)} · volunteers ${formatInt(weekend.volunteer)} · staff ${formatInt(weekend.staff)}.`,
+    `Official total **${formatInt(weekend.total)}** · kids ${formatInt(weekend.kids)} · elementary ${formatInt(weekend.elem)} · preschool ${formatInt(weekend.prek)} · nursery ${formatInt(weekend.nursery)} · volunteers ${formatInt(weekend.volunteer)} · staff ${formatInt(weekend.staff)}${weekend.guests ? ` · guests ${formatInt(weekend.guests)}` : ""}.`,
   ];
   if (weekend.threes > 0) {
     const home = weekend.sunday >= "2026-08-23" ? "Nursery" : "Preschool";
