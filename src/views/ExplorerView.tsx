@@ -216,10 +216,31 @@ interface ServiceRow {
   elem: number;
   prek: number;
   nursery: number;
+  guests: number;
 }
 
-function serviceRow(key: string, label: string, elem: number, prek: number, nursery: number, volunteer: number, staff: number): ServiceRow {
-  return { key, label, elem, prek, nursery, volunteer, staff, kids: elem + prek + nursery, total: elem + prek + nursery + volunteer + staff };
+function serviceRow(
+  key: string,
+  label: string,
+  elem: number,
+  prek: number,
+  nursery: number,
+  volunteer: number,
+  staff: number,
+  guests = 0,
+): ServiceRow {
+  return {
+    key,
+    label,
+    elem,
+    prek,
+    nursery,
+    volunteer,
+    staff,
+    guests,
+    kids: elem + prek + nursery,
+    total: elem + prek + nursery + volunteer + staff + guests,
+  };
 }
 
 function ServiceLine({ row, emphasis = false, markClosed = false }: { row: ServiceRow; emphasis?: boolean; markClosed?: boolean }) {
@@ -227,7 +248,7 @@ function ServiceLine({ row, emphasis = false, markClosed = false }: { row: Servi
     <tr className={`border-t border-line tabular ${emphasis ? "bg-cobalt/[0.04]" : ""}`}>
       <td className="py-1.5">
         <span className={emphasis ? "font-semibold text-cobalt" : ""}>{row.label}</span>
-        {row.total > 0 ? <span className="mt-0.5 block text-[11px] text-slate">Elem {formatInt(row.elem)} · PreK {formatInt(row.prek)} · Nursery {formatInt(row.nursery)}</span> : null}
+        {row.total > 0 ? <span className="mt-0.5 block text-[11px] text-slate">Elem {formatInt(row.elem)} · PreK {formatInt(row.prek)} · Nursery {formatInt(row.nursery)}{row.guests ? ` · Guests ${formatInt(row.guests)}` : ""}</span> : null}
       </td>
       <td className="py-1.5 text-right">{formatInt(row.kids)}</td>
       <td className="py-1.5 text-right">{formatInt(row.volunteer)}</td>
@@ -267,8 +288,11 @@ function contextLabel(weekend: Weekend): string {
 function Drawer({ weekend, onClose }: { weekend: Weekend; onClose: () => void }) {
   const ratio = kidVolunteerRatio(weekend.kids, weekend.volunteer);
   const extras = listExtraServices(weekend);
-  const regular = (["sat5", "sun9", "sun1045"] as const).map((key) => serviceRow(key, SERVICE_LABELS[key], weekend.services[key].elem, weekend.services[key].prek, weekend.services[key].nursery, weekend.services[key].volunteer, weekend.services[key].staff));
-  const holiday = extras.map((service) => serviceRow(service.name, service.name, service.elem, service.prek, service.nursery, service.volunteer, service.staff));
+  const regular = (["sat5", "sun9", "sun1045"] as const).map((key) => {
+    const slice = weekend.services[key];
+    return serviceRow(key, SERVICE_LABELS[key], slice.elem, slice.prek, slice.nursery, slice.volunteer, slice.staff, slice.guests ?? 0);
+  });
+  const holiday = extras.map((service) => serviceRow(service.name, service.name, service.elem, service.prek, service.nursery, service.volunteer, service.staff, service.guests ?? 0));
   const other = weekend.services.other;
   const rolledUp = extras.length === 0 && sliceHeadcount(other) > 0;
   const holidaySunday = extras.length > 0 && sliceHeadcount(weekend.services.sun9) === 0 && sliceHeadcount(weekend.services.sun1045) === 0;
@@ -309,7 +333,7 @@ function Drawer({ weekend, onClose }: { weekend: Weekend; onClose: () => void })
             ))}
             {rolledUp ? (
               <ServiceLine
-                row={serviceRow("other", weekend.otherServiceNames.join(", ") || SERVICE_LABELS.other, other.elem, other.prek, other.nursery, other.volunteer, other.staff)}
+                row={serviceRow("other", weekend.otherServiceNames.join(", ") || SERVICE_LABELS.other, other.elem, other.prek, other.nursery, other.volunteer, other.staff, other.guests ?? 0)}
                 emphasis
               />
             ) : null}
@@ -319,6 +343,7 @@ function Drawer({ weekend, onClose }: { weekend: Weekend; onClose: () => void })
             </tr>
           </tbody>
         </table>
+        {weekend.guests ? <p className="mt-3 text-sm text-ink">Guests {formatInt(weekend.guests)}, counted in this total.</p> : null}
         {weekend.threes > 0 ? <p className="mt-3 text-sm text-ink">3’s in rooms 111/113 or labeled 3’s: {formatInt(weekend.threes)}{weekend.sunday >= "2026-08-23" ? " · counted in Nursery" : " · counted in Preschool"}</p> : null}
         <h4 className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate">Memo, not in the total</h4>
         <p className="mt-1 text-sm tabular">

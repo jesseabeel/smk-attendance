@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "importedAt": "2026-12-16T04:43:20.216Z",
+  "importedAt": "2026-12-16T04:56:58.947Z",
   "sourceLabel": "SMK Attendance Master 2021-2026.xlsx",
   "workbookBuilt": "Dec 09, 2026",
   "dataRows": 32381,
@@ -26,7 +26,7 @@
     "Total",
     "Kept in Data but OUT of the Total (memo lines on each year tab):",
     "Elevate Kids / Elevate Volunteer",
-    "Parents/Other Adults",
+    "Parents/Other Adults (Guests): COUNTED in the 2026 Total since 12/15/26",
     "Midweek AWANA",
     "Special Event",
     "Christmas Eve services",
@@ -90,22 +90,22 @@
     "Partial weekends (sheet exists but no Elementary counts, usually \"Nursery Only\" weekends such as Live Nativity, candlelight services, or the week after Christmas): 12/19/21, 12/26/21, 12/18/22, 12/25/22, 12/17/23, 12/24/23, 12/22/24, 12/29/24, 12/21/25. Their low totals are real, not errors. 6/19/22 (Father's Day) is a different case: a PARTIAL count (293) from an incomplete file. Only Preschool and Elementary 9:00 were filled in; Nursery, Elementary 10:45 and Sat, Check-In and Staff are missing. It is tagged in the Event column.",
     "2026 runs through the weekend of 12/12-13/26. 12/5-6/26 was added 12/9/26 from the finished weekly sheet \"SMK Weekend Attendance 12.5.26 and 12.6.26 - finished.xlsx\"; the SharePoint copy was still a blank template when pulled); 12/12-13/26 was added 12/15/26 from the finished weekly sheet \"12.12.26 and 12.13.26 SMK Weekend Attendance.xlsx\", sourced from Ministry Platform. The rest of December 2026 is blank (future).",
     "12/5-6/26: cells filled or corrected from Ministry Platform (from the finished sheet's cell comments)",
-    "All counts come from the finished sheet itself, parsed with the same rules as every other 2026 sheet (3's rooms 111/113 under Kids Nursery; Elevate and Parents/Other Adults kept as memo rows outside the Total). The sheet's comments say these cells were filled or changed from MP (MP Participants tab, events 141966 Sat, 138356 Sun 9:00, 138409 Sun 10:45); each comment is copied into that row's Notes/Context in Data:",
+    "All counts come from the finished sheet itself, parsed with the same rules as every other 2026 sheet (3's rooms 111/113 under Kids Nursery; Elevate kept as a memo row outside the Total; Parents/Other Adults counted in the Total since 12/15/26). The sheet's comments say these cells were filled or changed from MP (MP Participants tab, events 141966 Sat, 138356 Sun 9:00, 138409 Sun 10:45); each comment is copied into that row's Notes/Context in Data:",
     "• Elementary 10:45 children changed to match MP Group Members: 2nd Grade 27 -> 29, 4th Grade 33 -> 34, 5th Grade 33 -> 35.",
     "• Preschool student leaders and adult volunteers at 9:00 and 10:45 (4A/4B/5A/5B, plus Sat 5s): filled from MP leader check-ins, split adult vs student by age on the contact record. Two leaders with no birthdate on file are left out (5's A Sat could be 4 instead of 3; 4's B 9:00 could be 1 instead of 0).",
     "• Nursery: infants leaders at 9:00/10:45 confirmed as adults (student 0); 1 Youth Volunteer-Nursery (minor) entered on the Sat 121 2's row; Sunday 121 2's set to 0 because those kids and leaders are already in 122.",
     "• Check-In: 1 SMK Lobby Greeter at 9:00 and 1 at 10:45, from MP.",
     "• Elevate 10:45: 2 kids, filled from MP (memo row, outside the Total).",
-    "Check: the sheet's kids (519) equal MP's Group Member count for the three kids events (37 + 228 + 254). The file's own Weekend Totals (677) = the master's 673 + Elevate 2 + Parents/Other Adults 2.",
+    "Check: the sheet's kids (519) equal MP's Group Member count for the three kids events (37 + 228 + 254). The file's own Weekend Totals (677) = the master's 675 (673 + Parents/Other Adults 2, counted since 12/15/26) + Elevate 2.",
     "12/12-13/26: added 12/15/26 from the finished weekly sheet (sourced from Ministry Platform)",
-    "All counts come from the finished weekly sheet \"12.12.26 and 12.13.26 SMK Weekend Attendance.xlsx\" (tab Weekend Attendance), built from Ministry Platform (Participants tab, events 141967 Sat 5:00 PM, 138357 Sun 9:00 AM, 138410 Sun 10:45 AM; pulled 12/14/26). Same rules as every other 2026 sheet (3's rooms 111/113 under Kids Nursery; Elevate and Guests/Parents kept as memo rows outside the Total). This sheet records student leaders and adult volunteers per section, not per room, so those Data rows use Room/Class \"All rooms (section total)\"; MP staff are not split by area (Room/Class \"Not split by area (MP)\"). Blank cells on the sheet (no one in MP) have no Data row. Flags and gaps from the sheet's cell comments (each copied into that row's Notes/Context in Data):",
+    "All counts come from the finished weekly sheet \"12.12.26 and 12.13.26 SMK Weekend Attendance.xlsx\" (tab Weekend Attendance), built from Ministry Platform (Participants tab, events 141967 Sat 5:00 PM, 138357 Sun 9:00 AM, 138410 Sun 10:45 AM; pulled 12/14/26). Same rules as every other 2026 sheet (3's rooms 111/113 under Kids Nursery; Elevate kept as a memo row outside the Total; Guests/Parents counted in the Total since 12/15/26). This sheet records student leaders and adult volunteers per section, not per room, so those Data rows use Room/Class \"All rooms (section total)\"; MP staff are not split by area (Room/Class \"Not split by area (MP)\"). Blank cells on the sheet (no one in MP) have no Data row. Flags and gaps from the sheet's cell comments (each copied into that row's Notes/Context in Data):",
     "• Sun 10:45: 10 previously flagged people added per Jesse 12/14/26 (7 unknown age, 3 with no MP group): 4 Nursery student leaders and 5 Nursery adults (3 with no group placed in Nursery by default), 1 Preschool adult. 2 of them (3 MP rows) were listed at 9:00 and counted at 10:45 instead.",
     "• Kids Care Staff leaders have no section in MP and are counted as Nursery leaders, split by age: Sat 3, Sun 9:00 7, Sun 10:45 5. Flagged; Jesse can choose a different section.",
     "• Duplicates counted once: 2 rows at 9:00, 2 at 10:45. 3 rows at 10:45 not \"Attended\" (e.g. Registered) were excluded.",
     "• Gaps (left blank, nothing estimated): no Check-In volunteers in MP at Sat or 9:00 (10:45 has 2 SMK Lobby Greeters); staff not split by area in MP; no Elevate leaders recorded; AWANA not in MP.",
-    "• Guests/Parents 10:45: 85, given by Jesse for this weekend only (50 parents + 35 students for the Resound performance; not in MP). Memo row, outside the Total.",
+    "• Guests/Parents 10:45: 85, given by Jesse for this weekend only (50 parents + 35 students for the Resound performance; not in MP). Counted in the Total (changed 12/15/26 per Jesse; it was a memo row before).",
     "• Elevate 10:45: 3 kids from MP (memo row, outside the Total).",
-    "Check: the sheet's kids (495 = 35 + 213 + 247, incl. 3 Elevate) are MP Group Member counts. The sheet's Weekend Total (738) = the master's 650 + Elevate 3 + Guests/Parents 85. Year-tab Total (Kids + Volunteer + Staff) for the weekend = 650.",
+    "Check: the sheet's kids (495 = 35 + 213 + 247, incl. 3 Elevate) are MP Group Member counts. The sheet's Weekend Total (738) = the master's 735 (650 + Guests/Parents 85, counted since 12/15/26) + Elevate 3. Year-tab Total for the weekend = 735 (Kids + Volunteer + Staff 650, plus Guests/Parents 85).",
     "Data-quality summary",
     "• Weekend far from norm: 68",
     "• Possible typo (outlier cell): 22",
@@ -118,7 +118,7 @@
     "By outcome (154 flags): Explained 123, Error: corrected 20, Filled from MP 6, Unexplained 5. Unexplained items have Status \"Ask staff\". On 12/9/26 Jesse confirmed the reasons for 4 of them (12/4/22 \"Winter Blast\" special event, 4/16/23 Kids Blast Launch, 5/7/23 Kids Blast, 12/29/24 nursery-only weekend); 2/4/24 is still open.",
     "Details, sources and cell references are on the Anomalies tab.",
     "Spot checks performed",
-    "Independent check: for every month, the files' own \"Weekend Totals\" cells (minus their Elevate and Parent totals) were added up and compared with the year-tab Total. 60 of 72 months match exactly (including the Jan-Apr 2023 months filled from Rhonda's emails, and Dec 2026 with the 12/5-6/26 sheet: 677 - 2 Elevate - 2 Parents = 673; plus the 12/12-13/26 sheet: 738 - 3 Elevate - 85 Guests/Parents = 650, so Dec 2026 = 1,323). All 12 differences are explained: 8 are the file-total errors listed on Anomalies (e.g. 4/2024 +31 from room 108 left out of the file formulas on 4/21 and 4/28; 4/2021 -19 from egg-hunt volunteers counted in that file's total), and 4 are months where a file has no standard \"Weekend Totals\" cell (2/14/21, 12/26/21, 2/27/22, 12/21/25), so the room-level counts were used."
+    "Independent check: for every month, the files' own \"Weekend Totals\" cells (minus their Elevate totals; Guests/Parents are counted since 12/15/26) were added up and compared with the year-tab Total. 60 of 72 months match exactly (including the Jan-Apr 2023 months filled from Rhonda's emails, and Dec 2026 with the 12/5-6/26 sheet: 677 - 2 Elevate = 675; plus the 12/12-13/26 sheet: 738 - 3 Elevate = 735, so Dec 2026 = 1,410). All 12 differences are explained: 8 are the file-total errors listed on Anomalies (e.g. 4/2024 +31 from room 108 left out of the file formulas on 4/21 and 4/28; 4/2021 -19 from egg-hunt volunteers counted in that file's total), and 4 are months where a file has no standard \"Weekend Totals\" cell (2/14/21, 12/26/21, 2/27/22, 12/21/25), so the room-level counts were used."
   ],
   "milestones": [
     {
@@ -34581,13 +34581,14 @@
       "year": 2026,
       "month": 8,
       "weekOfYear": 35,
-      "total": 636,
+      "total": 637,
       "kids": 478,
       "elem": 271,
       "prek": 78,
       "nursery": 129,
       "volunteer": 131,
       "staff": 27,
+      "guests": 1,
       "services": {
         "sat5": {
           "elem": 18,
@@ -34638,7 +34639,8 @@
           "volStudent": 27,
           "volEstimated": 0,
           "threes": 21,
-          "threesRooms": 21
+          "threesRooms": 21,
+          "guests": 1
         },
         "other": {
           "elem": 0,
@@ -34662,13 +34664,15 @@
       "memo": {
         "elevateKids": 5,
         "elevateVolunteers": 5,
-        "parentsOtherAdults": 1,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "8.29.26 and 8.30.26 SMK Weekend Attendance Copy.xlsx"
       ],
@@ -34687,13 +34691,14 @@
       "year": 2026,
       "month": 9,
       "weekOfYear": 36,
-      "total": 588,
+      "total": 591,
       "kids": 471,
       "elem": 275,
       "prek": 84,
       "nursery": 112,
       "volunteer": 90,
       "staff": 27,
+      "guests": 3,
       "services": {
         "sat5": {
           "elem": 25,
@@ -34744,7 +34749,8 @@
           "volStudent": 14,
           "volEstimated": 0,
           "threes": 17,
-          "threesRooms": 17
+          "threesRooms": 17,
+          "guests": 3
         },
         "other": {
           "elem": 0,
@@ -34768,13 +34774,15 @@
       "memo": {
         "elevateKids": 6,
         "elevateVolunteers": 6,
-        "parentsOtherAdults": 3,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "9.05.26 and 9.6.26 SMK Weekend Attendance.xlsx"
       ],
@@ -34899,13 +34907,14 @@
       "year": 2026,
       "month": 9,
       "weekOfYear": 38,
-      "total": 577,
+      "total": 578,
       "kids": 441,
       "elem": 246,
       "prek": 86,
       "nursery": 109,
       "volunteer": 106,
       "staff": 30,
+      "guests": 1,
       "services": {
         "sat5": {
           "elem": 22,
@@ -34956,7 +34965,8 @@
           "volStudent": 18,
           "volEstimated": 0,
           "threes": 16,
-          "threesRooms": 16
+          "threesRooms": 16,
+          "guests": 1
         },
         "other": {
           "elem": 0,
@@ -34980,13 +34990,15 @@
       "memo": {
         "elevateKids": 5,
         "elevateVolunteers": 4,
-        "parentsOtherAdults": 1,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "9.19.26 and 9.20.26 SMK Weekend Attendance.xlsx"
       ],
@@ -35005,13 +35017,14 @@
       "year": 2026,
       "month": 9,
       "weekOfYear": 39,
-      "total": 650,
+      "total": 652,
       "kids": 517,
       "elem": 329,
       "prek": 85,
       "nursery": 103,
       "volunteer": 108,
       "staff": 25,
+      "guests": 2,
       "services": {
         "sat5": {
           "elem": 26,
@@ -35062,7 +35075,8 @@
           "volStudent": 17,
           "volEstimated": 0,
           "threes": 17,
-          "threesRooms": 17
+          "threesRooms": 17,
+          "guests": 2
         },
         "other": {
           "elem": 0,
@@ -35086,13 +35100,15 @@
       "memo": {
         "elevateKids": 3,
         "elevateVolunteers": 4,
-        "parentsOtherAdults": 2,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "9.26.26 and 9.27.26 SMK Weekend Attendance.xlsx"
       ],
@@ -35111,13 +35127,14 @@
       "year": 2026,
       "month": 10,
       "weekOfYear": 40,
-      "total": 643,
+      "total": 648,
       "kids": 491,
       "elem": 277,
       "prek": 97,
       "nursery": 117,
       "volunteer": 124,
       "staff": 28,
+      "guests": 5,
       "services": {
         "sat5": {
           "elem": 24,
@@ -35151,7 +35168,8 @@
           "volStudent": 4,
           "volEstimated": 0,
           "threes": 24,
-          "threesRooms": 24
+          "threesRooms": 24,
+          "guests": 3
         },
         "sun1045": {
           "elem": 111,
@@ -35168,7 +35186,8 @@
           "volStudent": 13,
           "volEstimated": 0,
           "threes": 24,
-          "threesRooms": 24
+          "threesRooms": 24,
+          "guests": 2
         },
         "other": {
           "elem": 0,
@@ -35192,13 +35211,15 @@
       "memo": {
         "elevateKids": 6,
         "elevateVolunteers": 5,
-        "parentsOtherAdults": 5,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "10.03.26 and 10.04.26 SMK Weekend Attendance.xlsx"
       ],
@@ -35217,13 +35238,14 @@
       "year": 2026,
       "month": 10,
       "weekOfYear": 41,
-      "total": 497,
+      "total": 501,
       "kids": 372,
       "elem": 205,
       "prek": 83,
       "nursery": 84,
       "volunteer": 98,
       "staff": 27,
+      "guests": 4,
       "services": {
         "sat5": {
           "elem": 12,
@@ -35257,7 +35279,8 @@
           "volStudent": 4,
           "volEstimated": 0,
           "threes": 14,
-          "threesRooms": 14
+          "threesRooms": 14,
+          "guests": 2
         },
         "sun1045": {
           "elem": 96,
@@ -35274,7 +35297,8 @@
           "volStudent": 24,
           "volEstimated": 0,
           "threes": 11,
-          "threesRooms": 11
+          "threesRooms": 11,
+          "guests": 2
         },
         "other": {
           "elem": 0,
@@ -35298,13 +35322,15 @@
       "memo": {
         "elevateKids": 8,
         "elevateVolunteers": 4,
-        "parentsOtherAdults": 4,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "10.10.26 and 10.11.26 SMK Weekend Attendance.xlsx"
       ],
@@ -35323,13 +35349,14 @@
       "year": 2026,
       "month": 10,
       "weekOfYear": 42,
-      "total": 629,
+      "total": 633,
       "kids": 477,
       "elem": 276,
       "prek": 92,
       "nursery": 109,
       "volunteer": 125,
       "staff": 27,
+      "guests": 4,
       "services": {
         "sat5": {
           "elem": 25,
@@ -35363,7 +35390,8 @@
           "volStudent": 5,
           "volEstimated": 0,
           "threes": 17,
-          "threesRooms": 17
+          "threesRooms": 17,
+          "guests": 2
         },
         "sun1045": {
           "elem": 123,
@@ -35380,7 +35408,8 @@
           "volStudent": 31,
           "volEstimated": 0,
           "threes": 16,
-          "threesRooms": 16
+          "threesRooms": 16,
+          "guests": 2
         },
         "other": {
           "elem": 0,
@@ -35404,13 +35433,15 @@
       "memo": {
         "elevateKids": 3,
         "elevateVolunteers": 4,
-        "parentsOtherAdults": 4,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "10.17.26 and 10.18.26 SMK Weekend Attendance.xlsx"
       ],
@@ -35429,13 +35460,14 @@
       "year": 2026,
       "month": 10,
       "weekOfYear": 43,
-      "total": 710,
+      "total": 728,
       "kids": 536,
       "elem": 309,
       "prek": 110,
       "nursery": 117,
       "volunteer": 145,
       "staff": 29,
+      "guests": 18,
       "services": {
         "sat5": {
           "elem": 14,
@@ -35469,7 +35501,8 @@
           "volStudent": 7,
           "volEstimated": 0,
           "threes": 18,
-          "threesRooms": 18
+          "threesRooms": 18,
+          "guests": 8
         },
         "sun1045": {
           "elem": 166,
@@ -35486,7 +35519,8 @@
           "volStudent": 26,
           "volEstimated": 0,
           "threes": 22,
-          "threesRooms": 22
+          "threesRooms": 22,
+          "guests": 10
         },
         "other": {
           "elem": 0,
@@ -35510,7 +35544,7 @@
       "memo": {
         "elevateKids": 7,
         "elevateVolunteers": 3,
-        "parentsOtherAdults": 18,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
@@ -35518,7 +35552,9 @@
       "events": [
         "Kids Fest"
       ],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "Kids Fest 10.24.26 and 10.25.26 SMK Weekend Attendance.xlsx"
       ],
@@ -35874,13 +35910,14 @@
       "year": 2026,
       "month": 11,
       "weekOfYear": 47,
-      "total": 566,
+      "total": 567,
       "kids": 453,
       "elem": 260,
       "prek": 91,
       "nursery": 102,
       "volunteer": 84,
       "staff": 29,
+      "guests": 1,
       "services": {
         "sat5": {
           "elem": 16,
@@ -35931,7 +35968,8 @@
           "volStudent": 16,
           "volEstimated": 0,
           "threes": 15,
-          "threesRooms": 15
+          "threesRooms": 15,
+          "guests": 1
         },
         "other": {
           "elem": 0,
@@ -35955,13 +35993,15 @@
       "memo": {
         "elevateKids": 8,
         "elevateVolunteers": 5,
-        "parentsOtherAdults": 1,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
-      "notes": [],
+      "notes": [
+        "Counted in the Total from 12/15/26 (Jesse: guests count in the year totals); was a memo row before."
+      ],
       "sourceFiles": [
         "11.21.26 and 11.22.26 SMK Weekend Attendance Copy.xlsx"
       ],
@@ -36086,13 +36126,14 @@
       "year": 2026,
       "month": 12,
       "weekOfYear": 49,
-      "total": 673,
+      "total": 675,
       "kids": 519,
       "elem": 304,
       "prek": 103,
       "nursery": 112,
       "volunteer": 127,
       "staff": 27,
+      "guests": 2,
       "services": {
         "sat5": {
           "elem": 16,
@@ -36143,7 +36184,8 @@
           "volStudent": 31,
           "volEstimated": 0,
           "threes": 16,
-          "threesRooms": 16
+          "threesRooms": 16,
+          "guests": 2
         },
         "other": {
           "elem": 0,
@@ -36167,7 +36209,7 @@
       "memo": {
         "elevateKids": 2,
         "elevateVolunteers": 0,
-        "parentsOtherAdults": 2,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0
@@ -36201,13 +36243,14 @@
       "year": 2026,
       "month": 12,
       "weekOfYear": 50,
-      "total": 650,
+      "total": 735,
       "kids": 492,
       "elem": 289,
       "prek": 101,
       "nursery": 102,
       "volunteer": 133,
       "staff": 25,
+      "guests": 85,
       "services": {
         "sat5": {
           "elem": 19,
@@ -36258,7 +36301,8 @@
           "volStudent": 29,
           "volEstimated": 0,
           "threes": 11,
-          "threesRooms": 11
+          "threesRooms": 11,
+          "guests": 85
         },
         "other": {
           "elem": 0,
@@ -36282,7 +36326,7 @@
       "memo": {
         "elevateKids": 3,
         "elevateVolunteers": 0,
-        "parentsOtherAdults": 85,
+        "parentsOtherAdults": 0,
         "awana": 0,
         "specialEvent": 0,
         "christmasEve": 0

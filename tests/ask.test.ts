@@ -28,10 +28,10 @@ describe("ask context", () => {
     expect(context).toMatch(/sun1045=0/);
   });
 
-  it("includes the 2026 apples-to-apples total of 32,803", () => {
-    expect(context).toContain("32,803");
+  it("includes the 2026 apples-to-apples total of 32,929", () => {
+    expect(context).toContain("32,929");
     expect(context).toContain("APPLES-TO-APPLES YTD PACE");
-    expect(context).toMatch(/2026 \| 50 \| 32,803/);
+    expect(context).toMatch(/2026 \| 50 \| 32,929/);
   });
 
   it("includes all 5 open Ask staff anomalies", () => {
@@ -71,7 +71,7 @@ describe("local ask fallback", () => {
 
   it("compares 2026 YTD with 2025 and 2024", () => {
     const answer = answerLocally(dataset, "How does 2026 YTD compare to 2025 and 2024?");
-    expect(answer).toContain("32,803");
+    expect(answer).toContain("32,929");
     expect(answer).toContain("36,104");
     expect(answer).toContain("37,403");
   });
@@ -97,7 +97,7 @@ describe("local ask fallback", () => {
   });
 
   it("answers latest, highest, and a follow-up date from history", () => {
-    expect(answerLocally(dataset, "latest weekend")).toContain("650");
+    expect(answerLocally(dataset, "latest weekend")).toContain("735");
     expect(answerLocally(dataset, "highest weekend")).toMatch(/Highest counted weekend/);
     const follow = answerLocally(dataset, "what about volunteers there?", [
       { role: "user", content: "Easter 2025" },

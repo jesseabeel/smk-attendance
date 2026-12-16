@@ -45,12 +45,12 @@ export function App() {
 
   const exportCsv = () => {
     const rows = applyTrend(dataset.weekends, filters);
-    const header = ["sunday", "saturday", "year", "month", "total", "kids", "elem", "prek", "nursery", "volunteer", "staff", "sat5", "sun9", "sun1045", "other", "elevateKids", "elevateVolunteers", "parentsOtherAdults", "awana", "specialEvent", "christmasEve", "threes", "tags", "events", "sourceFiles"];
+    const header = ["sunday", "saturday", "year", "month", "total", "kids", "elem", "prek", "nursery", "volunteer", "staff", "guests", "sat5", "sun9", "sun1045", "other", "elevateKids", "elevateVolunteers", "parentsOtherAdults", "awana", "specialEvent", "christmasEve", "threes", "tags", "events", "sourceFiles"];
     const lines = [header.join(",")];
     for (const weekend of rows) {
       const serviceTotal = (key: "sat5" | "sun9" | "sun1045" | "other") => {
         const slice = weekend.services[key];
-        return slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff;
+        return slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff + (slice.guests ?? 0);
       };
       lines.push(
         [
@@ -65,6 +65,7 @@ export function App() {
           weekend.nursery,
           weekend.volunteer,
           weekend.staff,
+          weekend.guests ?? 0,
           serviceTotal("sat5"),
           serviceTotal("sun9"),
           serviceTotal("sun1045"),
