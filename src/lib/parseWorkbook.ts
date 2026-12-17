@@ -27,6 +27,18 @@ const MEMO_CATEGORIES = new Set([
 
 const KNOWN_CATEGORIES = new Set([...OFFICIAL, ...MEMO_CATEGORIES]);
 
+type SupplementalField = "elevateKids" | "elevateVolunteers" | "guests" | "awanaCounted" | "specialCounted";
+
+/** Categories that follow In Grid: Y is in the weekend total, N stays a memo. */
+function supplementalField(category: string): SupplementalField | null {
+  if (category === "Elevate Kids") return "elevateKids";
+  if (category === "Elevate Volunteer") return "elevateVolunteers";
+  if (category === "Parents/Other Adults") return "guests";
+  if (category === "Midweek AWANA") return "awanaCounted";
+  if (category === "Special Event") return "specialCounted";
+  return null;
+}
+
 /** Columns the Data table must have. Extra columns are fine; a missing one would drop or mis-file weekends. */
 const REQUIRED_DATA_COLUMNS = [
   "Date",
@@ -94,6 +106,25 @@ function serviceKey(name: string): ServiceKey {
   return "other";
 }
 
+/** Egg-hunt volunteers and Resound performers are not tied to one service hour. */
+function isUnsplitService(name: string): boolean {
+  return asText(name).toLowerCase() === "weekend (not split by service)";
+}
+
+function addToServices(bucket: Bucket, serviceName: string, apply: (slice: Slice) => void) {
+  if (isUnsplitService(serviceName)) {
+    apply(bucket.unsplit);
+    return;
+  }
+  const key = serviceKey(serviceName);
+  const targets = [bucket.services[key]];
+  if (key === "other" && serviceName) {
+    bucket.otherNames.add(serviceName);
+    targets.push(namedSlice(bucket, serviceName));
+  }
+  for (const slice of targets) apply(slice);
+}
+
 function isNumberedThreesRoom(room: string): boolean {
   return /(^|[^0-9])(111|113)([^0-9]|$)/.test(room);
 }
@@ -118,8 +149,12 @@ function addVolunteer(slice: Slice, section: string, role: string, count: number
   } else slice.volAdult += count;
 }
 
+function optionalSum(slice: Slice): number {
+  return (slice.guests ?? 0) + (slice.elevateKids ?? 0) + (slice.elevateVolunteers ?? 0) + (slice.awanaCounted ?? 0) + (slice.specialCounted ?? 0);
+}
+
 function sliceTotal(slice: Slice): number {
-  return slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff + (slice.guests ?? 0);
+  return slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff + optionalSum(slice);
 }
 
 interface Bucket {
@@ -129,6 +164,8 @@ interface Bucket {
   sources: Set<string>;
   fills: Set<string>;
   services: Record<ServiceKey, Slice>;
+  /** Counts that belong to the weekend but not to one service hour. */
+  unsplit: Slice;
   otherNames: Set<string>;
   named: Map<string, Slice>;
   memo: Memo;
@@ -149,6 +186,7 @@ function freshBucket(): Bucket {
       sun1045: emptySlice(),
       other: emptySlice(),
     },
+    unsplit: emptySlice(),
     otherNames: new Set(),
     named: new Map(),
     memo: emptyMemo(),
@@ -159,18 +197,20 @@ function freshBucket(): Bucket {
 
 function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
   const services = bucket.services;
-  const elem = services.sat5.elem + services.sun9.elem + services.sun1045.elem + services.other.elem;
-  const prek = services.sat5.prek + services.sun9.prek + services.sun1045.prek + services.other.prek;
-  const nursery =
-    services.sat5.nursery + services.sun9.nursery + services.sun1045.nursery + services.other.nursery;
-  const volunteer =
-    services.sat5.volunteer + services.sun9.volunteer + services.sun1045.volunteer + services.other.volunteer;
-  const staff = services.sat5.staff + services.sun9.staff + services.sun1045.staff + services.other.staff;
-  const guests =
-    (services.sat5.guests ?? 0) + (services.sun9.guests ?? 0) + (services.sun1045.guests ?? 0) + (services.other.guests ?? 0);
-  const threes = services.sat5.threes + services.sun9.threes + services.sun1045.threes + services.other.threes;
-  const threesRooms =
-    services.sat5.threesRooms + services.sun9.threesRooms + services.sun1045.threesRooms + services.other.threesRooms;
+  const pieces = [services.sat5, services.sun9, services.sun1045, services.other, bucket.unsplit];
+  const sumField = (pick: (slice: Slice) => number) => pieces.reduce((sum, slice) => sum + pick(slice), 0);
+  const elem = sumField((slice) => slice.elem);
+  const prek = sumField((slice) => slice.prek);
+  const nursery = sumField((slice) => slice.nursery);
+  const volunteer = sumField((slice) => slice.volunteer);
+  const staff = sumField((slice) => slice.staff);
+  const guests = sumField((slice) => slice.guests ?? 0);
+  const elevateKids = sumField((slice) => slice.elevateKids ?? 0);
+  const elevateVolunteers = sumField((slice) => slice.elevateVolunteers ?? 0);
+  const awanaCounted = sumField((slice) => slice.awanaCounted ?? 0);
+  const specialCounted = sumField((slice) => slice.specialCounted ?? 0);
+  const threes = sumField((slice) => slice.threes);
+  const threesRooms = sumField((slice) => slice.threesRooms);
   const saturdayCandidate = [...bucket.dates].filter((iso) => iso !== sunday).sort();
   const dayBefore = addDays(sunday, -1);
   const saturday = saturdayCandidate.includes(dayBefore)
@@ -184,7 +224,7 @@ function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
     year: Number(sunday.slice(0, 4)),
     month: Number(sunday.slice(5, 7)),
     weekOfYear: weekOfYear(sunday),
-    total: elem + prek + nursery + volunteer + staff + guests,
+    total: elem + prek + nursery + volunteer + staff + guests + elevateKids + elevateVolunteers + awanaCounted + specialCounted,
     kids: elem + prek + nursery,
     elem,
     prek,
@@ -192,6 +232,11 @@ function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
     volunteer,
     staff,
     ...(guests > 0 ? { guests } : {}),
+    ...(elevateKids > 0 ? { elevateKids } : {}),
+    ...(elevateVolunteers > 0 ? { elevateVolunteers } : {}),
+    ...(awanaCounted > 0 ? { awanaCounted } : {}),
+    ...(specialCounted > 0 ? { specialCounted } : {}),
+    ...(sliceTotal(bucket.unsplit) > 0 ? { notSplit: bucket.unsplit } : {}),
     services,
     otherServiceNames: [...bucket.otherNames].sort(compareServiceNames),
     ...(extraServices.length ? { extraServices } : {}),
@@ -202,7 +247,7 @@ function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
     fillMethods: [...bucket.fills].filter(Boolean).sort(),
     tags: [],
     outlier: false,
-    counted: elem + prek + nursery + volunteer + staff + guests > 0,
+    counted: elem + prek + nursery + volunteer + staff + guests + elevateKids + elevateVolunteers + awanaCounted + specialCounted > 0,
     threes,
     threesRooms,
   };
@@ -253,14 +298,18 @@ function sheetNumber(value: unknown, context: string): number {
 
 function isMemoLabel(label: string): boolean {
   return (
-    label === "Elevate Kids" ||
-    label === "Elevate Volunteer" ||
+    /^elevate kids\b/i.test(label) ||
+    /^elevate volunteer\b/i.test(label) ||
     /^parents\/other adults\b/i.test(label) ||
     /^guests\/parents\b/i.test(label) ||
-    label === "Special Event" ||
-    label.startsWith("Midweek AWANA") ||
-    label.startsWith("Christmas Eve")
+    /^special event\b/i.test(label) ||
+    /^midweek awana\b/i.test(label) ||
+    /^christmas eve\b/i.test(label)
   );
+}
+
+function rowIsInTotal(label: string): boolean {
+  return /counted in the total/i.test(label);
 }
 
 interface YearGrid {
@@ -279,6 +328,14 @@ interface YearGrid {
   special: number[];
   christmas: number[];
   yearTotals: Record<string, number>;
+  /** Whether that year-tab row is inside the official total. Plain older labels stay memo. */
+  inTotal: {
+    elevateKids: boolean;
+    elevateVolunteers: boolean;
+    parents: boolean;
+    awana: boolean;
+    special: boolean;
+  };
 }
 
 function emptyMonths(): number[] {
@@ -302,6 +359,13 @@ function emptyYearGrid(): YearGrid {
     special: emptyMonths(),
     christmas: emptyMonths(),
     yearTotals: {},
+    inTotal: {
+      elevateKids: false,
+      elevateVolunteers: false,
+      parents: false,
+      awana: false,
+      special: false,
+    },
   };
 }
 
@@ -339,7 +403,7 @@ function readYearGrid(workbook: XLSX.WorkBook, year: number): YearGrid {
   }
 
   const grid = emptyYearGrid();
-  const official = new Map<string, keyof YearGrid>([
+  const official = new Map<string, "elem" | "prek" | "nursery" | "volunteer" | "staff" | "total" | "weekends">([
     ["Kids Elem", "elem"],
     ["Kids PreK", "prek"],
     ["Kids Nursery", "nursery"],
@@ -353,7 +417,7 @@ function readYearGrid(workbook: XLSX.WorkBook, year: number): YearGrid {
     const label = asText(rows[index]?.[0]);
     if (!label) break;
     const key = official.get(label);
-    if (!key || key === "yearTotals") {
+    if (!key) {
       throw new ParseError(
         `The ${year} sheet has an unexpected row "${label}" in the monthly totals block. Expected Kids Elem, Kids PreK, Kids Nursery, Volunteer, Staff, Total, and Weekends counted.`,
       );
@@ -371,10 +435,14 @@ function readYearGrid(workbook: XLSX.WorkBook, year: number): YearGrid {
     }
   }
 
-  const memoIndex = rows.findIndex((row, index) => index > headerIndex && /^kept out of the total/i.test(asText(row?.[0])));
+  const memoIndex = rows.findIndex((row, index) => {
+    if (index <= headerIndex) return false;
+    const label = asText(row?.[0]);
+    return /kept out of the total/i.test(label) || /^counted in the total/i.test(label);
+  });
   if (memoIndex < 0) {
     throw new ParseError(
-      `The ${year} sheet is missing the "Kept out of the Total (memo)" block. Elevate, parents, AWANA, and Christmas Eve rows could not be checked.`,
+      `The ${year} sheet is missing the block under the monthly totals that lists Elevate, guests, AWANA, and Christmas Eve. Those rows could not be checked.`,
     );
   }
   const memoHeader = rows[memoIndex] ?? [];
@@ -392,23 +460,41 @@ function readYearGrid(workbook: XLSX.WorkBook, year: number): YearGrid {
       );
     }
     const parsed = readMonthRow(rows[index] ?? [], label, year);
-    const guestsCounted = /^guests\/parents\b/i.test(label) && /counted in the total/i.test(label);
-    const target = label.startsWith("Midweek AWANA")
+    const inTotal = rowIsInTotal(label);
+    const target = /^midweek awana\b/i.test(label)
       ? "awana"
-      : label.startsWith("Christmas Eve")
+      : /^christmas eve\b/i.test(label)
         ? "christmas"
-        : label === "Elevate Kids"
+        : /^elevate kids\b/i.test(label)
           ? "elevateKids"
-          : label === "Elevate Volunteer"
+          : /^elevate volunteer\b/i.test(label)
             ? "elevateVolunteers"
-            : guestsCounted
+            : /^guests\/parents\b/i.test(label) || (inTotal && /^parents\/other adults\b/i.test(label))
               ? "guests"
-              : /^parents\/other adults\b/i.test(label) || /^guests\/parents\b/i.test(label)
+              : /^parents\/other adults\b/i.test(label)
                 ? "parents"
                 : "special";
     grid[target] = parsed.months;
     grid.yearTotals[label] = parsed.yearTotal;
-    if (target === "guests") grid.yearTotals.guests = parsed.yearTotal;
+    const shortKey =
+      target === "guests"
+        ? "guests"
+        : target === "elevateKids"
+          ? "Elevate Kids"
+          : target === "elevateVolunteers"
+            ? "Elevate Volunteer"
+            : target === "awana"
+              ? "Midweek AWANA (all roles)"
+              : target === "special"
+                ? "Special Event"
+                : target === "christmas"
+                  ? "Christmas Eve services"
+                  : "Parents/Other Adults";
+    grid.yearTotals[shortKey] = parsed.yearTotal;
+    if (target === "elevateKids" || target === "elevateVolunteers" || target === "awana" || target === "special" || target === "parents") {
+      grid.inTotal[target] = inTotal;
+    }
+    if (target === "guests") grid.inTotal.parents = true;
     memoSeen.add(target);
   }
   for (const target of ["elevateKids", "elevateVolunteers", "awana", "special", "christmas"] as const) {
@@ -426,7 +512,7 @@ function readYearGrid(workbook: XLSX.WorkBook, year: number): YearGrid {
   return grid;
 }
 
-function tallyYear(weekends: Weekend[], year: number): YearGrid {
+function tallyYear(weekends: Weekend[], year: number, inTotal: YearGrid["inTotal"]): YearGrid {
   const grid = emptyYearGrid();
   for (const weekend of weekends) {
     if (weekend.year !== year) continue;
@@ -434,11 +520,11 @@ function tallyYear(weekends: Weekend[], year: number): YearGrid {
     if (month < 0 || month > 11) {
       throw new ParseError(`Weekend ${weekend.sunday} has a month outside 1–12.`);
     }
-    grid.elevateKids[month] += weekend.memo.elevateKids;
-    grid.elevateVolunteers[month] += weekend.memo.elevateVolunteers;
-    grid.parents[month] += weekend.memo.parentsOtherAdults;
-    grid.awana[month] += weekend.memo.awana;
-    grid.special[month] += weekend.memo.specialEvent;
+    grid.elevateKids[month] += inTotal.elevateKids ? (weekend.elevateKids ?? 0) : weekend.memo.elevateKids;
+    grid.elevateVolunteers[month] += inTotal.elevateVolunteers ? (weekend.elevateVolunteers ?? 0) : weekend.memo.elevateVolunteers;
+    grid.parents[month] += inTotal.parents ? 0 : weekend.memo.parentsOtherAdults;
+    grid.awana[month] += inTotal.awana ? (weekend.awanaCounted ?? 0) : weekend.memo.awana;
+    grid.special[month] += inTotal.special ? (weekend.specialCounted ?? 0) : weekend.memo.specialEvent;
     grid.christmas[month] += weekend.memo.christmasEve;
     if (!weekend.counted) continue;
     grid.elem[month] += weekend.elem;
@@ -494,7 +580,7 @@ function reconcileYearTabs(workbook: XLSX.WorkBook, weekends: Weekend[]) {
 
   for (const year of sheetYears.sort()) {
     const sheet = readYearGrid(workbook, year);
-    const data = tallyYear(weekends, year);
+    const data = tallyYear(weekends, year, sheet.inTotal);
     for (const row of comparable) {
       const fromSheet = sheet[row.field];
       const fromData = data[row.field];
@@ -592,40 +678,32 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
     const serviceName = asText(row.Service);
     const counted = inGrid(row["In Grid"]);
 
-    if (category === "Parents/Other Adults") {
+    const supplemental = supplementalField(category);
+    if (supplemental) {
       if (!counted) {
-        bucket.memo.parentsOtherAdults += count;
+        if (supplemental === "elevateKids") bucket.memo.elevateKids += count;
+        else if (supplemental === "elevateVolunteers") bucket.memo.elevateVolunteers += count;
+        else if (supplemental === "guests") bucket.memo.parentsOtherAdults += count;
+        else if (supplemental === "awanaCounted") bucket.memo.awana += count;
+        else bucket.memo.specialEvent += count;
         return;
       }
-      const key = serviceKey(serviceName);
-      const targets = [bucket.services[key]];
-      if (key === "other" && serviceName) {
-        bucket.otherNames.add(serviceName);
-        targets.push(namedSlice(bucket, serviceName));
-      }
-      for (const slice of targets) slice.guests = (slice.guests ?? 0) + count;
+      addToServices(bucket, serviceName, (slice) => {
+        slice[supplemental] = (slice[supplemental] ?? 0) + count;
+      });
       return;
     }
     if (!counted && OFFICIAL.has(category)) {
       bucket.memo.christmasEve += count;
       return;
     }
-    if (!counted || !OFFICIAL.has(category)) {
-      if (category === "Elevate Kids") bucket.memo.elevateKids += count;
-      else if (category === "Elevate Volunteer") bucket.memo.elevateVolunteers += count;
-      else if (category === "Parents/Other Adults") bucket.memo.parentsOtherAdults += count;
-      else if (category === "Midweek AWANA") bucket.memo.awana += count;
-      else if (category === "Special Event") bucket.memo.specialEvent += count;
-      return;
+    if (!OFFICIAL.has(category)) {
+      throw new ParseError(
+        `Data row ${sheetRow} (${sunday}) has category "${category}" with In Grid = Y, and that category is not mapped into a total. Refusing to drop ${count}.`,
+      );
     }
 
-    const key = serviceKey(serviceName);
-    const targets = [bucket.services[key]];
-    if (key === "other" && serviceName) {
-      bucket.otherNames.add(serviceName);
-      targets.push(namedSlice(bucket, serviceName));
-    }
-    for (const slice of targets) {
+    addToServices(bucket, serviceName, (slice) => {
       if (category === "Kids Elem") slice.elem += count;
       else if (category === "Kids PreK") slice.prek += count;
       else if (category === "Kids Nursery") slice.nursery += count;
@@ -638,7 +716,7 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
         slice.threes += count;
         if (isNumberedThreesRoom(room)) slice.threesRooms += count;
       }
-    }
+    });
   });
 
   const weekends = [...buckets.entries()]
@@ -1060,6 +1138,10 @@ function extraServicesFrom(bucket: Bucket): ExtraService[] {
       volunteer: slice.volunteer,
       staff: slice.staff,
       ...(slice.guests ? { guests: slice.guests } : {}),
+      ...(slice.elevateKids ? { elevateKids: slice.elevateKids } : {}),
+      ...(slice.elevateVolunteers ? { elevateVolunteers: slice.elevateVolunteers } : {}),
+      ...(slice.awanaCounted ? { awanaCounted: slice.awanaCounted } : {}),
+      ...(slice.specialCounted ? { specialCounted: slice.specialCounted } : {}),
     });
   }
   return rows.sort((a, b) => compareServiceNames(a.name, b.name));

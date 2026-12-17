@@ -41,7 +41,10 @@ interface Seed {
   volunteer?: number;
   staff?: number;
   elevateKids?: number;
+  elevateVolunteers?: number;
   parents?: number;
+  /** Put this weekend's guest row on "Weekend (not split by service)". */
+  unsplitGuests?: boolean;
   category?: string;
   countText?: string;
 }
@@ -50,7 +53,14 @@ function sundays(start: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => addDays(start, index * 7));
 }
 
-function dataRow(seed: Seed, category: string, section: string, count: number | string, grid: string): (string | number)[] {
+function dataRow(
+  seed: Seed,
+  category: string,
+  section: string,
+  count: number | string,
+  grid: string,
+  service = "Sat 5:00 PM",
+): (string | number)[] {
   const year = Number(seed.sunday.slice(0, 4));
   const month = Number(seed.sunday.slice(5, 7));
   return [
@@ -59,7 +69,7 @@ function dataRow(seed: Seed, category: string, section: string, count: number | 
     year,
     month,
     MONTHS[month - 1],
-    "Sat 5:00 PM",
+    service,
     section,
     "Room",
     "Children",
@@ -79,7 +89,11 @@ function monthLine(label: string, values: number[]): (string | number)[] {
   return [label, ...values.map((value) => (value === 0 ? "" : value)), yearTotal === 0 ? "" : yearTotal];
 }
 
-function yearSheet(year: number, seeds: Seed[], tweak?: { januaryTotal?: number; dropHeader?: boolean; guestsCounted?: boolean }): (string | number)[][] {
+function yearSheet(
+  year: number,
+  seeds: Seed[],
+  tweak?: { januaryTotal?: number; dropHeader?: boolean; guestsCounted?: boolean; elevateCounted?: boolean },
+): (string | number)[][] {
   if (tweak?.dropHeader) return [["This is not a year tab"]];
   const buckets = {
     elem: Array(12).fill(0) as number[],
@@ -89,6 +103,7 @@ function yearSheet(year: number, seeds: Seed[], tweak?: { januaryTotal?: number;
     staff: Array(12).fill(0) as number[],
     weekends: Array(12).fill(0) as number[],
     elevate: Array(12).fill(0) as number[],
+    elevateVol: Array(12).fill(0) as number[],
     parents: Array(12).fill(0) as number[],
   };
   for (const seed of seeds) {
@@ -100,6 +115,7 @@ function yearSheet(year: number, seeds: Seed[], tweak?: { januaryTotal?: number;
     buckets.volunteer[month] += seed.volunteer ?? 0;
     buckets.staff[month] += seed.staff ?? 0;
     buckets.elevate[month] += seed.elevateKids ?? 0;
+    buckets.elevateVol[month] += seed.elevateVolunteers ?? 0;
     buckets.parents[month] += seed.parents ?? 0;
     if ((seed.elem ?? 0) + (seed.prek ?? 0) + (seed.nursery ?? 0) + (seed.volunteer ?? 0) + (seed.staff ?? 0) > 0) {
       buckets.weekends[month] += 1;
@@ -110,6 +126,9 @@ function yearSheet(year: number, seeds: Seed[], tweak?: { januaryTotal?: number;
   );
   if (tweak?.guestsCounted) {
     for (let index = 0; index < total.length; index += 1) total[index] += buckets.parents[index];
+  }
+  if (tweak?.elevateCounted) {
+    for (let index = 0; index < total.length; index += 1) total[index] += buckets.elevate[index] + buckets.elevateVol[index];
   }
   if (tweak?.januaryTotal != null) total[0] = tweak.januaryTotal;
   const zeros = Array(12).fill(0) as number[];
@@ -127,8 +146,8 @@ function yearSheet(year: number, seeds: Seed[], tweak?: { januaryTotal?: number;
     monthLine("Weekends counted", buckets.weekends),
     [],
     ["Kept out of the Total (memo)", ...MONTHS, "Year Total"],
-    monthLine("Elevate Kids", buckets.elevate),
-    monthLine("Elevate Volunteer", zeros),
+    monthLine(tweak?.elevateCounted ? "Elevate Kids (COUNTED in the Total)" : "Elevate Kids", buckets.elevate),
+    monthLine(tweak?.elevateCounted ? "Elevate Volunteer (COUNTED in the Total)" : "Elevate Volunteer", buckets.elevateVol),
     monthLine(tweak?.guestsCounted ? "Guests/Parents (COUNTED in the Total)" : "Parents/Other Adults", buckets.parents),
     monthLine("Midweek AWANA (all roles)", zeros),
     monthLine("Special Event", zeros),
@@ -136,7 +155,17 @@ function yearSheet(year: number, seeds: Seed[], tweak?: { januaryTotal?: number;
   ];
 }
 
-function masterBuffer(seeds: Seed[], options?: { years?: number[]; omitYears?: number[]; guestsCounted?: boolean; tweak?: { year: number; januaryTotal?: number; dropHeader?: boolean }; header?: string[] }): Buffer {
+function masterBuffer(
+  seeds: Seed[],
+  options?: {
+    years?: number[];
+    omitYears?: number[];
+    guestsCounted?: boolean;
+    elevateCounted?: boolean;
+    tweak?: { year: number; januaryTotal?: number; dropHeader?: boolean };
+    header?: string[];
+  },
+): Buffer {
   const rows: (string | number)[][] = [options?.header ?? DATA_HEADER];
   for (const seed of seeds) {
     const add = (category: string, section: string, count: number | undefined, grid = "Y") => {
@@ -152,8 +181,21 @@ function masterBuffer(seeds: Seed[], options?: { years?: number[]; omitYears?: n
     add("Kids Nursery", "Nursery", seed.nursery);
     add("Volunteer", "Elementary", seed.volunteer);
     add("Staff", "Staff", seed.staff);
-    if (seed.elevateKids) rows.push(dataRow(seed, "Elevate Kids", "Elevate", seed.elevateKids, "N"));
-    if (seed.parents) rows.push(dataRow(seed, "Parents/Other Adults", "Parents", seed.parents, options?.guestsCounted ? "Y" : "N"));
+    const elevateGrid = options?.elevateCounted ? "Y" : "N";
+    if (seed.elevateKids) rows.push(dataRow(seed, "Elevate Kids", "Elevate", seed.elevateKids, elevateGrid));
+    if (seed.elevateVolunteers) rows.push(dataRow(seed, "Elevate Volunteer", "Elevate", seed.elevateVolunteers, elevateGrid));
+    if (seed.parents) {
+      rows.push(
+        dataRow(
+          seed,
+          "Parents/Other Adults",
+          "Parents",
+          seed.parents,
+          options?.guestsCounted ? "Y" : "N",
+          seed.unsplitGuests ? "Weekend (not split by service)" : "Sat 5:00 PM",
+        ),
+      );
+    }
     if (seed.countText && !seed.elem) rows.push(dataRow(seed, "Kids Elem", "Elementary", seed.countText, "Y"));
   }
   const book = XLSX.utils.book_new();
@@ -165,7 +207,9 @@ function masterBuffer(seeds: Seed[], options?: { years?: number[]; omitYears?: n
     const tweak = options?.tweak?.year === year ? options.tweak : undefined;
     XLSX.utils.book_append_sheet(
       book,
-      XLSX.utils.aoa_to_sheet(yearSheet(year, seeds, { ...tweak, guestsCounted: options?.guestsCounted })),
+      XLSX.utils.aoa_to_sheet(
+        yearSheet(year, seeds, { ...tweak, guestsCounted: options?.guestsCounted, elevateCounted: options?.elevateCounted }),
+      ),
       String(year),
     );
   }
@@ -264,6 +308,53 @@ describe("weekly master import", () => {
     expect(memoWeekend?.guests).toBeUndefined();
     expect(memoWeekend?.total).toBe(20);
     expect(memoWeekend?.memo.parentsOtherAdults).toBe(4);
+  });
+
+  it("counts in-grid Elevate in the total but not in kids per volunteer, and leaves out-of-grid Elevate as a memo", () => {
+    const dates = sundays("2026-01-04", 50);
+    const counted = dates.map((sunday, index) => ({
+      sunday,
+      elem: 40,
+      volunteer: 10,
+      elevateKids: index === 49 ? 3 : 0,
+      elevateVolunteers: index === 49 ? 2 : 0,
+    }));
+    const withElevate = parseMaster(masterBuffer(counted, { elevateCounted: true }));
+    const latest = withElevate.weekends.find((weekend) => weekend.sunday === dates[49]);
+    expect(latest?.elevateKids).toBe(3);
+    expect(latest?.elevateVolunteers).toBe(2);
+    expect(latest?.kids).toBe(40);
+    expect(latest?.volunteer).toBe(10);
+    expect(latest?.total).toBe(55);
+    expect(latest?.memo.elevateKids).toBe(0);
+    expect(latest?.memo.elevateVolunteers).toBe(0);
+
+    const memoOnly = parseMaster(masterBuffer(counted));
+    const keptOut = memoOnly.weekends.find((weekend) => weekend.sunday === dates[49]);
+    expect(keptOut?.total).toBe(50);
+    expect(keptOut?.elevateKids).toBeUndefined();
+    expect(keptOut?.memo.elevateKids).toBe(3);
+    expect(keptOut?.memo.elevateVolunteers).toBe(2);
+  });
+
+  it("counts an unsplit weekend guest without adding a fake service", () => {
+    const dates = sundays("2026-01-04", 50);
+    const seeds = dates.map((sunday, index) => ({
+      sunday,
+      elem: 10,
+      parents: index === 49 ? 19 : 0,
+      unsplitGuests: index === 49,
+    }));
+    const dataset = parseMaster(masterBuffer(seeds, { guestsCounted: true }));
+    const latest = dataset.weekends.find((weekend) => weekend.sunday === dates[49]);
+    expect(latest?.guests).toBe(19);
+    expect(latest?.total).toBe(29);
+    expect(latest?.kids).toBe(10);
+    expect(latest?.volunteer).toBe(0);
+    expect(latest?.notSplit?.guests).toBe(19);
+    expect(latest?.services.other.guests ?? 0).toBe(0);
+    expect(latest?.otherServiceNames).not.toContain("Weekend (not split by service)");
+    expect(latest?.extraServices?.map((service) => service.name) ?? []).not.toContain("Weekend (not split by service)");
   });
 
   it("fails when a year tab total does not match the Data sheet", () => {

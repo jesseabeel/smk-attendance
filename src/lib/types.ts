@@ -40,6 +40,14 @@ export interface Slice {
    * Omitted when this service has none, so older weekends stay unchanged.
    */
   guests?: number;
+  /** In-grid Elevate kids. In the headcount, not in kids-per-volunteer. */
+  elevateKids?: number;
+  /** In-grid Elevate leaders. In the headcount, not in the volunteer side of the ratio. */
+  elevateVolunteers?: number;
+  /** In-grid AWANA. Omitted when AWANA is still a memo. */
+  awanaCounted?: number;
+  /** In-grid special-event rows. Omitted when the event is still a memo. */
+  specialCounted?: number;
   /** 3-year-olds in rooms 111/113 or a “3's” class, including Ministry Platform's “3's (MP)”. */
   threes: number;
   /** Rooms explicitly numbered 111 or 113. Excludes the lumped “3's (MP)” row. */
@@ -66,6 +74,10 @@ export interface ExtraService {
   staff: number;
   /** In-grid guests at this service time. Omitted when there are none. */
   guests?: number;
+  elevateKids?: number;
+  elevateVolunteers?: number;
+  awanaCounted?: number;
+  specialCounted?: number;
 }
 
 export interface Weekend {
@@ -83,6 +95,14 @@ export interface Weekend {
   staff: number;
   /** In-grid Parents/Other Adults, labeled Guests. Omitted when the weekend has none. */
   guests?: number;
+  /** In-grid Elevate kids. Counted in the total, not in kids per volunteer. */
+  elevateKids?: number;
+  /** In-grid Elevate leaders. Counted in the total, not in kids per volunteer. */
+  elevateVolunteers?: number;
+  awanaCounted?: number;
+  specialCounted?: number;
+  /** Counts with no service hour, such as egg-hunt guests. Omitted from per-service charts. */
+  notSplit?: Slice;
   services: Record<ServiceKey, Slice>;
   otherServiceNames: string[];
   /**

@@ -146,7 +146,7 @@ function weekendDetail(weekend: Weekend, question: string): string {
   const parts = [
     lead,
     "",
-    `Official total **${formatInt(weekend.total)}** · kids ${formatInt(weekend.kids)} · elementary ${formatInt(weekend.elem)} · preschool ${formatInt(weekend.prek)} · nursery ${formatInt(weekend.nursery)} · volunteers ${formatInt(weekend.volunteer)} · staff ${formatInt(weekend.staff)}${weekend.guests ? ` · guests ${formatInt(weekend.guests)}` : ""}.`,
+    `Official total **${formatInt(weekend.total)}** · kids ${formatInt(weekend.kids)} · elementary ${formatInt(weekend.elem)} · preschool ${formatInt(weekend.prek)} · nursery ${formatInt(weekend.nursery)} · volunteers ${formatInt(weekend.volunteer)} · staff ${formatInt(weekend.staff)}${weekend.guests ? ` · guests ${formatInt(weekend.guests)}` : ""}${(weekend.elevateKids ?? 0) + (weekend.elevateVolunteers ?? 0) > 0 ? ` · Elevate ${formatInt(weekend.elevateKids ?? 0)} kids and ${formatInt(weekend.elevateVolunteers ?? 0)} leaders (in the total, not in kids per volunteer)` : ""}.`,
   ];
   if (weekend.threes > 0) {
     const home = weekend.sunday >= "2026-08-23" ? "Nursery" : "Preschool";
@@ -189,7 +189,7 @@ function ytdAnswer(dataset: Dataset): string {
     const bits = prior.map((row) => `${row.year} was ${formatInt(row.total)} (${formatDelta(row.deltaVsFocus)})`);
     lines.push("", `${focus.year} compared with the two prior paces: ${bits.join("; ")}.`);
   }
-  lines.push("", "These are official in-grid totals. Elevate, AWANA, parents, and Christmas Eve services kept off the grid are not included.");
+  lines.push("", "These are official in-grid totals. They include Elevate and guests. AWANA, special events, and Christmas Eve services kept off the grid are not included. Kids per volunteer does not include Elevate.");
   return lines.join("\n");
 }
 

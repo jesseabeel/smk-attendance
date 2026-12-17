@@ -41,13 +41,14 @@ export function AgesView() {
     (sum, weekend) => ({
       elevateKids: sum.elevateKids + weekend.memo.elevateKids,
       elevateVolunteers: sum.elevateVolunteers + weekend.memo.elevateVolunteers,
+      elevateInTotal: sum.elevateInTotal + (weekend.elevateKids ?? 0) + (weekend.elevateVolunteers ?? 0),
       parents: sum.parents + weekend.memo.parentsOtherAdults,
       guests: sum.guests + (weekend.guests ?? 0),
       awana: sum.awana + weekend.memo.awana,
       special: sum.special + weekend.memo.specialEvent,
       christmas: sum.christmas + weekend.memo.christmasEve,
     }),
-    { elevateKids: 0, elevateVolunteers: 0, parents: 0, guests: 0, awana: 0, special: 0, christmas: 0 },
+    { elevateKids: 0, elevateVolunteers: 0, elevateInTotal: 0, parents: 0, guests: 0, awana: 0, special: 0, christmas: 0 },
   );
 
   return (
@@ -132,10 +133,10 @@ export function AgesView() {
       <Card>
         <Eyebrow>Not in the official total</Eyebrow>
         <h3 className="font-serif text-2xl">Memo rows</h3>
-        <p className="mt-1 text-sm text-slate">Sums across the last {recent.length} weekends in view. In-grid guests count in the official total ({formatInt(memo.guests)} in this window). These memo lines stay out.</p>
+        <p className="mt-1 text-sm text-slate">Sums across the last {recent.length} weekends in view. In-grid Elevate ({formatInt(memo.elevateInTotal)}) and guests ({formatInt(memo.guests)}) count in the official total. These memo lines stay out.</p>
         <dl className="mt-3 grid gap-3 sm:grid-cols-3">
-          <Memo label="Elevate kids" value={memo.elevateKids} />
-          <Memo label="Elevate volunteers" value={memo.elevateVolunteers} />
+          <Memo label="Elevate kids kept out" value={memo.elevateKids} />
+          <Memo label="Elevate leaders kept out" value={memo.elevateVolunteers} />
           <Memo label="Guests kept out" value={memo.parents} />
           <Memo label="Midweek AWANA" value={memo.awana} />
           <Memo label="Special event" value={memo.special} />

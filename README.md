@@ -2,7 +2,7 @@
 
 Executive attendance dashboard for Shadow Mountain Kids, the children’s ministry of Shadow Mountain Community Church in El Cajon. Children’s Pastor Jesse Abeel and the ministry team can read the weekly pattern, compare years on the same weekend count, and track a short growth plan.
 
-The numbers come from `workbook/SMK Attendance Master 2021-2026.xlsx`. Official totals include in-grid Kids Elementary, Preschool, Nursery, Volunteer, Staff, and Guests (Parents/Other Adults with In Grid = Y). Elevate, out-of-grid guests, AWANA, special-event memos, and Christmas Eve services kept off the grid stay out of the total.
+The numbers come from `workbook/SMK Attendance Master 2021-2026.xlsx`. Official totals include every in-grid row: Kids Elementary, Preschool, Nursery, Volunteer, Staff, Elevate, and Guests. Out-of-grid guests, AWANA, special-event memos, and Christmas Eve services kept off the grid stay out of the total. Kids per volunteer does not include Elevate.
 
 ## Develop
 

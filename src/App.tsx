@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { CalendarDays, Clock3, Download, HeartHandshake, LayoutDashboard, Printer, ShieldAlert, TrendingUp, Upload, UsersRound, type LucideIcon } from "lucide-react";
 import { AskBar } from "./components/AskBar";
+import { DataSources } from "./components/DataSources";
 import { Filters } from "./components/Filters";
 import { SmkMark } from "./components/Mark";
 import { ThemeToggle } from "./components/ThemeToggle";
@@ -179,6 +180,7 @@ export function App() {
               {view === "explorer" ? <ExplorerView anomalies={false} /> : null}
               {view === "anomalies" ? <ExplorerView anomalies /> : null}
             </div>
+            <DataSources latest={latest ?? null} />
           </main>
         </div>
       </div>

@@ -11,7 +11,20 @@ export function metricValue(weekend: Weekend, metric: MetricKey, service: Servic
     return weekend.staff;
   }
   const slice = weekend.services[service];
-  if (metric === "total") return slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff + (slice.guests ?? 0);
+  if (metric === "total") {
+    return (
+      slice.elem +
+      slice.prek +
+      slice.nursery +
+      slice.volunteer +
+      slice.staff +
+      (slice.guests ?? 0) +
+      (slice.elevateKids ?? 0) +
+      (slice.elevateVolunteers ?? 0) +
+      (slice.awanaCounted ?? 0) +
+      (slice.specialCounted ?? 0)
+    );
+  }
   if (metric === "kids") return slice.elem + slice.prek + slice.nursery;
   if (metric === "elem") return slice.elem;
   if (metric === "prek") return slice.prek;
