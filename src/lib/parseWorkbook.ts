@@ -106,6 +106,25 @@ function serviceKey(name: string): ServiceKey {
   return "other";
 }
 
+/** Egg-hunt volunteers and Resound performers are not tied to one service hour. */
+function isUnsplitService(name: string): boolean {
+  return asText(name).toLowerCase() === "weekend (not split by service)";
+}
+
+function addToServices(bucket: Bucket, serviceName: string, apply: (slice: Slice) => void) {
+  if (isUnsplitService(serviceName)) {
+    apply(bucket.unsplit);
+    return;
+  }
+  const key = serviceKey(serviceName);
+  const targets = [bucket.services[key]];
+  if (key === "other" && serviceName) {
+    bucket.otherNames.add(serviceName);
+    targets.push(namedSlice(bucket, serviceName));
+  }
+  for (const slice of targets) apply(slice);
+}
+
 function isNumberedThreesRoom(room: string): boolean {
   return /(^|[^0-9])(111|113)([^0-9]|$)/.test(room);
 }
@@ -145,6 +164,8 @@ interface Bucket {
   sources: Set<string>;
   fills: Set<string>;
   services: Record<ServiceKey, Slice>;
+  /** Counts that belong to the weekend but not to one service hour. */
+  unsplit: Slice;
   otherNames: Set<string>;
   named: Map<string, Slice>;
   memo: Memo;
@@ -165,6 +186,7 @@ function freshBucket(): Bucket {
       sun1045: emptySlice(),
       other: emptySlice(),
     },
+    unsplit: emptySlice(),
     otherNames: new Set(),
     named: new Map(),
     memo: emptyMemo(),
@@ -175,38 +197,20 @@ function freshBucket(): Bucket {
 
 function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
   const services = bucket.services;
-  const elem = services.sat5.elem + services.sun9.elem + services.sun1045.elem + services.other.elem;
-  const prek = services.sat5.prek + services.sun9.prek + services.sun1045.prek + services.other.prek;
-  const nursery =
-    services.sat5.nursery + services.sun9.nursery + services.sun1045.nursery + services.other.nursery;
-  const volunteer =
-    services.sat5.volunteer + services.sun9.volunteer + services.sun1045.volunteer + services.other.volunteer;
-  const staff = services.sat5.staff + services.sun9.staff + services.sun1045.staff + services.other.staff;
-  const guests =
-    (services.sat5.guests ?? 0) + (services.sun9.guests ?? 0) + (services.sun1045.guests ?? 0) + (services.other.guests ?? 0);
-  const elevateKids =
-    (services.sat5.elevateKids ?? 0) +
-    (services.sun9.elevateKids ?? 0) +
-    (services.sun1045.elevateKids ?? 0) +
-    (services.other.elevateKids ?? 0);
-  const elevateVolunteers =
-    (services.sat5.elevateVolunteers ?? 0) +
-    (services.sun9.elevateVolunteers ?? 0) +
-    (services.sun1045.elevateVolunteers ?? 0) +
-    (services.other.elevateVolunteers ?? 0);
-  const awanaCounted =
-    (services.sat5.awanaCounted ?? 0) +
-    (services.sun9.awanaCounted ?? 0) +
-    (services.sun1045.awanaCounted ?? 0) +
-    (services.other.awanaCounted ?? 0);
-  const specialCounted =
-    (services.sat5.specialCounted ?? 0) +
-    (services.sun9.specialCounted ?? 0) +
-    (services.sun1045.specialCounted ?? 0) +
-    (services.other.specialCounted ?? 0);
-  const threes = services.sat5.threes + services.sun9.threes + services.sun1045.threes + services.other.threes;
-  const threesRooms =
-    services.sat5.threesRooms + services.sun9.threesRooms + services.sun1045.threesRooms + services.other.threesRooms;
+  const pieces = [services.sat5, services.sun9, services.sun1045, services.other, bucket.unsplit];
+  const sumField = (pick: (slice: Slice) => number) => pieces.reduce((sum, slice) => sum + pick(slice), 0);
+  const elem = sumField((slice) => slice.elem);
+  const prek = sumField((slice) => slice.prek);
+  const nursery = sumField((slice) => slice.nursery);
+  const volunteer = sumField((slice) => slice.volunteer);
+  const staff = sumField((slice) => slice.staff);
+  const guests = sumField((slice) => slice.guests ?? 0);
+  const elevateKids = sumField((slice) => slice.elevateKids ?? 0);
+  const elevateVolunteers = sumField((slice) => slice.elevateVolunteers ?? 0);
+  const awanaCounted = sumField((slice) => slice.awanaCounted ?? 0);
+  const specialCounted = sumField((slice) => slice.specialCounted ?? 0);
+  const threes = sumField((slice) => slice.threes);
+  const threesRooms = sumField((slice) => slice.threesRooms);
   const saturdayCandidate = [...bucket.dates].filter((iso) => iso !== sunday).sort();
   const dayBefore = addDays(sunday, -1);
   const saturday = saturdayCandidate.includes(dayBefore)
@@ -232,6 +236,7 @@ function finalizeWeekend(sunday: string, bucket: Bucket): Weekend {
     ...(elevateVolunteers > 0 ? { elevateVolunteers } : {}),
     ...(awanaCounted > 0 ? { awanaCounted } : {}),
     ...(specialCounted > 0 ? { specialCounted } : {}),
+    ...(sliceTotal(bucket.unsplit) > 0 ? { notSplit: bucket.unsplit } : {}),
     services,
     otherServiceNames: [...bucket.otherNames].sort(compareServiceNames),
     ...(extraServices.length ? { extraServices } : {}),
@@ -683,13 +688,9 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
         else bucket.memo.specialEvent += count;
         return;
       }
-      const key = serviceKey(serviceName);
-      const targets = [bucket.services[key]];
-      if (key === "other" && serviceName) {
-        bucket.otherNames.add(serviceName);
-        targets.push(namedSlice(bucket, serviceName));
-      }
-      for (const slice of targets) slice[supplemental] = (slice[supplemental] ?? 0) + count;
+      addToServices(bucket, serviceName, (slice) => {
+        slice[supplemental] = (slice[supplemental] ?? 0) + count;
+      });
       return;
     }
     if (!counted && OFFICIAL.has(category)) {
@@ -702,13 +703,7 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
       );
     }
 
-    const key = serviceKey(serviceName);
-    const targets = [bucket.services[key]];
-    if (key === "other" && serviceName) {
-      bucket.otherNames.add(serviceName);
-      targets.push(namedSlice(bucket, serviceName));
-    }
-    for (const slice of targets) {
+    addToServices(bucket, serviceName, (slice) => {
       if (category === "Kids Elem") slice.elem += count;
       else if (category === "Kids PreK") slice.prek += count;
       else if (category === "Kids Nursery") slice.nursery += count;
@@ -721,7 +716,7 @@ function parseMaster(workbook: XLSX.WorkBook, fileName: string): Dataset {
         slice.threes += count;
         if (isNumberedThreesRoom(room)) slice.threesRooms += count;
       }
-    }
+    });
   });
 
   const weekends = [...buckets.entries()]

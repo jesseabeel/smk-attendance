@@ -343,7 +343,9 @@ function Drawer({ weekend, onClose }: { weekend: Weekend; onClose: () => void })
             </tr>
           </tbody>
         </table>
-        {weekend.guests ? <p className="mt-3 text-sm text-ink">Guests {formatInt(weekend.guests)}, counted in this total.</p> : null}
+        {(weekend.notSplit?.guests ?? 0) > 0 ? (
+          <p className="mt-3 text-sm text-ink">Other / not split: Guests {formatInt(weekend.notSplit?.guests ?? 0)}, counted in this total, not in a service hour.</p>
+        ) : null}
         {(weekend.elevateKids ?? 0) + (weekend.elevateVolunteers ?? 0) > 0 ? (
           <p className="mt-3 text-sm text-ink">
             Elevate {formatInt(weekend.elevateKids ?? 0)} kids and {formatInt(weekend.elevateVolunteers ?? 0)} leaders, counted in this total, not in kids per volunteer.

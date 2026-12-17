@@ -101,6 +101,8 @@ export interface Weekend {
   elevateVolunteers?: number;
   awanaCounted?: number;
   specialCounted?: number;
+  /** Counts with no service hour, such as egg-hunt guests. Omitted from per-service charts. */
+  notSplit?: Slice;
   services: Record<ServiceKey, Slice>;
   otherServiceNames: string[];
   /**

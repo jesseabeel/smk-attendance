@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "importedAt": "2026-12-17T03:36:06.194Z",
+  "importedAt": "2026-12-17T06:25:46.072Z",
   "sourceLabel": "SMK Attendance Master 2021-2026.xlsx",
   "workbookBuilt": "Dec 09, 2026",
-  "dataRows": 32381,
+  "dataRows": 32387,
   "notes": [
     "Notes: read me first",
     "Built December 09, 2026 by Jesse's assistant. Sources: (1) SharePoint / Teams site SMCC-Kids > Documents > General > Attendance (folders 2021-2025, plus the 2026 files at the top level). Nothing in SharePoint was changed. (2) Email attachments in Jesse's Outlook: Rhonda Weckback's four emails of 12/3/26 (Jan, Feb, Mar and Apr 2023 files), and the 4/27-28/24 files emailed by Jessica Van Kirk (4/29/24) and Krystal Mueller (corrected copy, 4/30/24).",
@@ -26,7 +26,7 @@
     "Total",
     "Kept in Data but OUT of the Total (memo lines on each year tab):",
     "Elevate Kids / Elevate Volunteer: COUNTED in every Total since 12/16/26",
-    "Parents/Other Adults (Guests): COUNTED in the 2026 Total since 12/15/26",
+    "Parents/Other Adults (Guests): COUNTED in every Total (2026 since 12/15/26; 2021-2023 additions 12/16/26)",
     "Midweek AWANA",
     "Special Event",
     "Christmas Eve services",
@@ -120,7 +120,13 @@
     "Spot checks performed",
     "Independent check: for every month, the files' own \"Weekend Totals\" cells (at the time minus their Elevate totals; since 12/16/26 Elevate is counted too, so the files’ totals now compare directly; Guests/Parents are counted since 12/15/26) were added up and compared with the year-tab Total. 60 of 72 months match exactly (including the Jan-Apr 2023 months filled from Rhonda's emails, and Dec 2026 with the 12/5-6/26 sheet: 677 - 2 Elevate = 675; plus the 12/12-13/26 sheet: 738 - 3 Elevate = 735, so Dec 2026 = 1,410). All 12 differences are explained: 8 are the file-total errors listed on Anomalies (e.g. 4/2024 +31 from room 108 left out of the file formulas on 4/21 and 4/28; 4/2021 -19 from egg-hunt volunteers counted in that file's total), and 4 are months where a file has no standard \"Weekend Totals\" cell (2/14/21, 12/26/21, 2/27/22, 12/21/25), so the room-level counts were used.",
     "Kids Blast (clarified by Jesse 12/16/26)",
-    "Kids Blast = the regular Elementary weekend program: 10:45 from Easter 2023 (4/9/23), 9:00 added September 2025. It is NOT a special event; Kids Blast kids are counted as normal Kids Elem weekend attendance in every year. The Anomalies notes for 4/16/23 (\"Kids Blast Launch weekend\") and 5/7/23 (\"Kids Blast weekend\") describe the regular program's first weeks, not one-offs; both weekends are counted in full. Winter Blast (12/4/22) and Easter remain special-event weekends (still counted as normal weekend services)."
+    "Kids Blast = the regular Elementary weekend program: 10:45 from Easter 2023 (4/9/23), 9:00 added September 2025. It is NOT a special event; Kids Blast kids are counted as normal Kids Elem weekend attendance in every year. The Anomalies notes for 4/16/23 (\"Kids Blast Launch weekend\") and 5/7/23 (\"Kids Blast weekend\") describe the regular program's first weeks, not one-offs; both weekends are counted in full. Winter Blast (12/4/22) and Easter remain special-event weekends (still counted as normal weekend services).",
+    "Apples-to-apples decisions 12/16/26 (Jesse)",
+    "1. Christmas Eve counts only when it falls on a weekend (Sat/Sun): 12/24/22 (Sat, in the 12/25/22 weekend) and 12/24/23 (Sun, in the 12/24/23 weekend) are counted. Weekday Christmas Eves 12/24/21 (Fri, 40), 12/24/24 (Tue, 63) and 12/24/25 (Wed, 47) stay memo rows (In Grid = N), outside every Total. No change to the data.",
+    "2. Child-dedication guests are NOT counted: 11/14/21 (189), 3/27/22 (145), 11/13/22 (93), 11/12/23 (171), written on the sheets as \"Weekend Totals with Child Dedication Attendance\". They are not in Data, on purpose.",
+    "3. All performers count as Guests/Parents/Other Adults (In Grid = Y), including the children's choir, Resound and worship/tech teams, using the sheet numbers only: Resound 4/24/22 = 54 (sheet T58); 11/26-27/22 = 129 (Kids Choir 99 in Q60 + Countdown worship/tech team 30: Sat 15 in E59, Sun 10:45 15 in Q63; the sheet's own 835 - 706); 10/22/23 Choir Kids = 111 (sheet N41; the existing Special Event memo row was re-recorded as Guests, In Grid = Y, so it is counted once). The 2/27/22 choir kids are already inside that weekend's 9:00 Elementary room counts (\"Elementary 9:00 Includes Choir Kids 9AM\") and cannot be separated, so no change. The 12/13/26 Resound students (35) are already inside that weekend's Guests/Parents 85, so no change.",
+    "4. Easter egg-hunt volunteers count as Guests/Parents/Other Adults (In Grid = Y): 4/4/21 = 19 (sheet AB58), 4/17/22 = 16 (sheet AB58).",
+    "Effect on the Totals: 2021 +19, 2022 +199, 2023 +111; 2024-2026 unchanged. The added Data rows (Notes/Context and Count-cell comments cite each source file and cell) use Service \"Weekend (not split by service)\" where the sheet gives no service (egg hunts, Resound)."
   ],
   "milestones": [
     {
@@ -4379,15 +4385,34 @@
       "year": 2021,
       "month": 4,
       "weekOfYear": 14,
-      "total": 815,
+      "total": 834,
       "kids": 561,
       "elem": 271,
       "prek": 191,
       "nursery": 99,
       "volunteer": 206,
       "staff": 41,
+      "guests": 19,
       "elevateKids": 3,
       "elevateVolunteers": 4,
+      "notSplit": {
+        "elem": 0,
+        "prek": 0,
+        "nursery": 0,
+        "volunteer": 0,
+        "staff": 0,
+        "volNursery": 0,
+        "volPrek": 0,
+        "volElem": 0,
+        "volCheckin": 0,
+        "volOther": 0,
+        "volAdult": 0,
+        "volStudent": 0,
+        "volEstimated": 0,
+        "threes": 0,
+        "threesRooms": 0,
+        "guests": 19
+      },
       "services": {
         "sat5": {
           "elem": 161,
@@ -4505,12 +4530,15 @@
         "Easter"
       ],
       "notes": [
-        "Easter Egg Hunt Volunteers; No Awana"
+        "Easter Egg Hunt Volunteers; No Awana",
+        "Apples-to-apples decision (Jesse 12/16/26): Easter egg-hunt volunteers count as guests. Sheet cell AB58 = 19 (inside the sheet's Weekend Totals AC58 = 834). The sheet does not split them by service."
       ],
       "sourceFiles": [
         "4.3.21 and 4.4.21 EASTER SMK Count Extd1.xlsx"
       ],
-      "fillMethods": [],
+      "fillMethods": [
+        "Added 12/16/26 from the sheet (apples-to-apples decision)"
+      ],
       "tags": [
         "easter"
       ],
@@ -10346,15 +10374,34 @@
       "year": 2022,
       "month": 4,
       "weekOfYear": 16,
-      "total": 985,
+      "total": 1001,
       "kids": 703,
       "elem": 343,
       "prek": 218,
       "nursery": 142,
       "volunteer": 228,
       "staff": 41,
+      "guests": 16,
       "elevateKids": 7,
       "elevateVolunteers": 6,
+      "notSplit": {
+        "elem": 0,
+        "prek": 0,
+        "nursery": 0,
+        "volunteer": 0,
+        "staff": 0,
+        "volNursery": 0,
+        "volPrek": 0,
+        "volElem": 0,
+        "volCheckin": 0,
+        "volOther": 0,
+        "volAdult": 0,
+        "volStudent": 0,
+        "volEstimated": 0,
+        "threes": 0,
+        "threesRooms": 0,
+        "guests": 16
+      },
       "services": {
         "sat5": {
           "elem": 196,
@@ -10472,12 +10519,15 @@
         "Easter"
       ],
       "notes": [
-        "Easter Egg Hunt Volunteers; No Awana"
+        "Easter Egg Hunt Volunteers; No Awana",
+        "Apples-to-apples decision (Jesse 12/16/26): Easter egg-hunt volunteers count as guests. Sheet cell AB58 = 16 (\"Weekend Totals w/Egg Hunt Volunteers\" AC58 = 1001 vs 985). The sheet does not split them by service."
       ],
       "sourceFiles": [
         "4.16.22 and 4.17.22 EASTER SMK Weekend Attendance.xlsx"
       ],
-      "fillMethods": [],
+      "fillMethods": [
+        "Added 12/16/26 from the sheet (apples-to-apples decision)"
+      ],
       "tags": [
         "easter"
       ],
@@ -10492,15 +10542,34 @@
       "year": 2022,
       "month": 4,
       "weekOfYear": 17,
-      "total": 787,
+      "total": 841,
       "kids": 600,
       "elem": 315,
       "prek": 195,
       "nursery": 90,
       "volunteer": 148,
       "staff": 26,
+      "guests": 54,
       "elevateKids": 6,
       "elevateVolunteers": 7,
+      "notSplit": {
+        "elem": 0,
+        "prek": 0,
+        "nursery": 0,
+        "volunteer": 0,
+        "staff": 0,
+        "volNursery": 0,
+        "volPrek": 0,
+        "volElem": 0,
+        "volCheckin": 0,
+        "volOther": 0,
+        "volAdult": 0,
+        "volStudent": 0,
+        "volEstimated": 0,
+        "threes": 0,
+        "threesRooms": 0,
+        "guests": 54
+      },
       "services": {
         "sat5": {
           "elem": 59,
@@ -10584,12 +10653,15 @@
       },
       "events": [],
       "notes": [
-        "Resound for 2 services. 24 gravity and 3 adults each"
+        "Resound for 2 services. 24 gravity and 3 adults each",
+        "Apples-to-apples decision (Jesse 12/16/26): performers other than choir kids count as guests. Sheet T58: \"Resound for 2 services. 24 gravity and 3 adults each\" = 54; \"Weekend Totals w/Resound\" X58 = 841 vs 787. The sh…"
       ],
       "sourceFiles": [
         "4.23.22 and 4.24.22 SMK Weekend Attendance.xlsx"
       ],
-      "fillMethods": [],
+      "fillMethods": [
+        "Added 12/16/26 from the sheet (apples-to-apples decision)"
+      ],
       "tags": [],
       "outlier": false,
       "counted": true,
@@ -13786,13 +13858,14 @@
       "year": 2022,
       "month": 11,
       "weekOfYear": 48,
-      "total": 706,
+      "total": 835,
       "kids": 519,
       "elem": 277,
       "prek": 159,
       "nursery": 83,
       "volunteer": 140,
       "staff": 32,
+      "guests": 129,
       "elevateKids": 8,
       "elevateVolunteers": 7,
       "services": {
@@ -13811,7 +13884,8 @@
           "volStudent": 2,
           "volEstimated": 0,
           "threes": 0,
-          "threesRooms": 0
+          "threesRooms": 0,
+          "guests": 15
         },
         "sun9": {
           "elem": 85,
@@ -13847,7 +13921,8 @@
           "threes": 0,
           "threesRooms": 0,
           "elevateVolunteers": 7,
-          "elevateKids": 8
+          "elevateKids": 8,
+          "guests": 114
         },
         "other": {
           "elem": 0,
@@ -13878,12 +13953,17 @@
       },
       "events": [],
       "notes": [
-        "Sat 5PM Countdown Worship Team; 99 Choir; 4 Tech; 26 Worship; 2 Tech; 13 Worship; Sun 10:45AM Kids Choir; 7 Leaders; 92 Kids; Sun 10:45AM Countdown Worship; No Awana"
+        "Sat 5PM Countdown Worship Team; 99 Choir; 4 Tech; 26 Worship; 2 Tech; 13 Worship; Sun 10:45AM Kids Choir; 7 Leaders; 92 Kids; Sun 10:45AM Countdown Worship; No Awana",
+        "Apples-to-apples decision (Jesse 12/16/26): all performers (children's choir, Resound, worship/tech teams) count as guests. Sheet E58:E59 \"Sat 5PM Countdown Worship Team\" 2 Tech + 13 Worship = 15 (Saturday Total with …",
+        "Apples-to-apples decision (Jesse 12/16/26): all performers count as guests. Sheet Q62:Q63 \"Sun 10:45AM Countdown Worship\" = 15. Weekend team total on the sheet = 4 Tech + 26 Worship = 30 (U58:W58).",
+        "Apples-to-apples decision (Jesse 12/16/26): all performers, including the children's choir, count as guests. Sheet Q59:Q60 \"Sun 10:45AM Kids Choir\" = 99 (also U58 \"99 Choir\"). With the worship/tech team (30) this is t…"
       ],
       "sourceFiles": [
         "11.26.22 and 11.27.22 SMK Weekend Attendance.xlsx"
       ],
-      "fillMethods": [],
+      "fillMethods": [
+        "Added 12/16/26 from the sheet (apples-to-apples decision)"
+      ],
       "tags": [],
       "outlier": false,
       "counted": true,
@@ -18965,13 +19045,14 @@
       "year": 2023,
       "month": 10,
       "weekOfYear": 43,
-      "total": 682,
+      "total": 793,
       "kids": 489,
       "elem": 215,
       "prek": 181,
       "nursery": 93,
       "volunteer": 145,
       "staff": 31,
+      "guests": 111,
       "elevateKids": 10,
       "elevateVolunteers": 7,
       "services": {
@@ -19025,6 +19106,7 @@
           "volEstimated": 0,
           "threes": 0,
           "threesRooms": 0,
+          "guests": 111,
           "elevateVolunteers": 7,
           "elevateKids": 10
         },
@@ -19052,18 +19134,21 @@
         "elevateVolunteers": 0,
         "parentsOtherAdults": 0,
         "awana": 335,
-        "specialEvent": 111,
+        "specialEvent": 0,
         "christmasEve": 0
       },
       "events": [],
       "notes": [
         "*Dr. Mark Hitchcock Guest Speaker/Kids Choir Performance, had 110 choir kids; Choir Kids; W/Choir Kids",
-        "*Dr. Mark Hitchcock Guest Speaker/Kids Choir Performance, had 110 choir kids; Choir Kids; W/Choir Kids | Midweek AWANA count recorded on this weekend sheet"
+        "*Dr. Mark Hitchcock Guest Speaker/Kids Choir Performance, had 110 choir kids; Choir Kids; W/Choir Kids | Midweek AWANA count recorded on this weekend sheet",
+        "*Dr. Mark Hitchcock Guest Speaker/Kids Choir Performance, had 110 choir kids; Choir Kids; W/Choir Kids | Re-recorded 12/16/26 from Special Event memo (Section Elementary, Role Children, In Grid N) to Guests/Parents/Ot…"
       ],
       "sourceFiles": [
         "10.21.23 and 10.22.23 SMK Weekend Attendance.xlsx"
       ],
-      "fillMethods": [],
+      "fillMethods": [
+        "Re-recorded 12/16/26 (apples-to-apples decision)"
+      ],
       "tags": [],
       "outlier": false,
       "counted": true,

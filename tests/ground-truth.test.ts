@@ -268,7 +268,6 @@ describe("SMK master workbook", () => {
       expect(shipped!.total, weekend.sunday).toBe(weekend.total + countedExtra);
       expect(shipped!.kids, weekend.sunday).toBe(weekend.kids);
       expect(shipped!.volunteer, weekend.sunday).toBe(weekend.volunteer);
-      expect(weekend.memo.parentsOtherAdults, weekend.sunday).toBe(shipped!.guests ?? 0);
       expect(weekend.memo.elevateKids, weekend.sunday).toBe(shipped!.elevateKids ?? 0);
       expect(weekend.memo.elevateVolunteers, weekend.sunday).toBe(shipped!.elevateVolunteers ?? 0);
     }
@@ -278,7 +277,7 @@ describe("SMK master workbook", () => {
     expect(extra[0]?.guests).toBe(85);
     expect(extra[0]?.elevateKids).toBe(3);
     const countedYears = [2021, 2022, 2023, 2024, 2025, 2026] as const;
-    const expected = { 2021: 29270, 2022: 32886, 2023: 37905, 2024: 38414, 2025: 37510, 2026: 33461 };
+    const expected = { 2021: 29289, 2022: 33085, 2023: 38016, 2024: 38414, 2025: 37510, 2026: 33461 };
     for (const year of countedYears) {
       const rows = committed.weekends.filter((weekend) => weekend.year === year && weekend.counted);
       const total = rows.reduce((sum, weekend) => sum + weekend.total, 0);
@@ -288,6 +287,11 @@ describe("SMK master workbook", () => {
         expect(total / rows.length).toBeCloseTo(669.2, 1);
         expect(rows.find((weekend) => weekend.sunday === "2026-12-06")?.total).toBe(677);
         expect(rows.find((weekend) => weekend.sunday === "2026-12-13")?.total).toBe(738);
+        expect(committed.weekends.find((weekend) => weekend.sunday === "2021-04-04")?.total).toBe(834);
+        expect(committed.weekends.find((weekend) => weekend.sunday === "2022-04-17")?.total).toBe(1001);
+        expect(committed.weekends.find((weekend) => weekend.sunday === "2022-04-24")?.total).toBe(841);
+        expect(committed.weekends.find((weekend) => weekend.sunday === "2022-11-27")?.total).toBe(835);
+        expect(committed.weekends.find((weekend) => weekend.sunday === "2023-10-22")?.total).toBe(793);
       }
     }
     expect(committed.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value])).toEqual(

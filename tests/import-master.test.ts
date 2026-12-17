@@ -43,6 +43,8 @@ interface Seed {
   elevateKids?: number;
   elevateVolunteers?: number;
   parents?: number;
+  /** Put this weekend's guest row on "Weekend (not split by service)". */
+  unsplitGuests?: boolean;
   category?: string;
   countText?: string;
 }
@@ -51,7 +53,14 @@ function sundays(start: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => addDays(start, index * 7));
 }
 
-function dataRow(seed: Seed, category: string, section: string, count: number | string, grid: string): (string | number)[] {
+function dataRow(
+  seed: Seed,
+  category: string,
+  section: string,
+  count: number | string,
+  grid: string,
+  service = "Sat 5:00 PM",
+): (string | number)[] {
   const year = Number(seed.sunday.slice(0, 4));
   const month = Number(seed.sunday.slice(5, 7));
   return [
@@ -60,7 +69,7 @@ function dataRow(seed: Seed, category: string, section: string, count: number | 
     year,
     month,
     MONTHS[month - 1],
-    "Sat 5:00 PM",
+    service,
     section,
     "Room",
     "Children",
@@ -175,7 +184,18 @@ function masterBuffer(
     const elevateGrid = options?.elevateCounted ? "Y" : "N";
     if (seed.elevateKids) rows.push(dataRow(seed, "Elevate Kids", "Elevate", seed.elevateKids, elevateGrid));
     if (seed.elevateVolunteers) rows.push(dataRow(seed, "Elevate Volunteer", "Elevate", seed.elevateVolunteers, elevateGrid));
-    if (seed.parents) rows.push(dataRow(seed, "Parents/Other Adults", "Parents", seed.parents, options?.guestsCounted ? "Y" : "N"));
+    if (seed.parents) {
+      rows.push(
+        dataRow(
+          seed,
+          "Parents/Other Adults",
+          "Parents",
+          seed.parents,
+          options?.guestsCounted ? "Y" : "N",
+          seed.unsplitGuests ? "Weekend (not split by service)" : "Sat 5:00 PM",
+        ),
+      );
+    }
     if (seed.countText && !seed.elem) rows.push(dataRow(seed, "Kids Elem", "Elementary", seed.countText, "Y"));
   }
   const book = XLSX.utils.book_new();
@@ -315,6 +335,26 @@ describe("weekly master import", () => {
     expect(keptOut?.elevateKids).toBeUndefined();
     expect(keptOut?.memo.elevateKids).toBe(3);
     expect(keptOut?.memo.elevateVolunteers).toBe(2);
+  });
+
+  it("counts an unsplit weekend guest without adding a fake service", () => {
+    const dates = sundays("2026-01-04", 50);
+    const seeds = dates.map((sunday, index) => ({
+      sunday,
+      elem: 10,
+      parents: index === 49 ? 19 : 0,
+      unsplitGuests: index === 49,
+    }));
+    const dataset = parseMaster(masterBuffer(seeds, { guestsCounted: true }));
+    const latest = dataset.weekends.find((weekend) => weekend.sunday === dates[49]);
+    expect(latest?.guests).toBe(19);
+    expect(latest?.total).toBe(29);
+    expect(latest?.kids).toBe(10);
+    expect(latest?.volunteer).toBe(0);
+    expect(latest?.notSplit?.guests).toBe(19);
+    expect(latest?.services.other.guests ?? 0).toBe(0);
+    expect(latest?.otherServiceNames).not.toContain("Weekend (not split by service)");
+    expect(latest?.extraServices?.map((service) => service.name) ?? []).not.toContain("Weekend (not split by service)");
   });
 
   it("fails when a year tab total does not match the Data sheet", () => {
