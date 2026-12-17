@@ -23,15 +23,15 @@ describe("ask context", () => {
     expect(context).toContain("2025-04-20");
     expect(context).toContain("Sun 8:00 AM=176");
     expect(context).toContain("Sun 9:30 AM=405");
-    expect(context).toContain("Sun 11:00 AM=367");
+    expect(context).toContain("Sun 11:00 AM=384");
     expect(context).toMatch(/sun9=0/);
     expect(context).toMatch(/sun1045=0/);
   });
 
-  it("includes the 2026 apples-to-apples total of 32,929", () => {
-    expect(context).toContain("32,929");
+  it("includes the 2026 apples-to-apples total of 33,461", () => {
+    expect(context).toContain("33,461");
     expect(context).toContain("APPLES-TO-APPLES YTD PACE");
-    expect(context).toMatch(/2026 \| 50 \| 32,929/);
+    expect(context).toMatch(/2026 \| 50 \| 33,461/);
   });
 
   it("includes all 5 open Ask staff anomalies", () => {
@@ -61,19 +61,19 @@ describe("local ask fallback", () => {
     expect(answer).toMatch(/8:00/);
     expect(answer).toMatch(/9:30/);
     expect(answer).toMatch(/11:00/);
-    expect(answer).toContain("1,313");
+    expect(answer).toContain("1,330");
     expect(answer).toMatch(/not held|were not held|did not hold/i);
     const byDate = answerLocally(dataset, "April 20 2025");
     expect(byDate).toContain("Sun 8:00");
     expect(byDate).toContain("176");
-    expect(byDate).toContain("1,313");
+    expect(byDate).toContain("1,330");
   });
 
   it("compares 2026 YTD with 2025 and 2024", () => {
     const answer = answerLocally(dataset, "How does 2026 YTD compare to 2025 and 2024?");
-    expect(answer).toContain("32,929");
-    expect(answer).toContain("36,104");
-    expect(answer).toContain("37,403");
+    expect(answer).toContain("33,461");
+    expect(answer).toContain("36,848");
+    expect(answer).toContain("38,213");
   });
 
   it("names a fastest-moving regular service", () => {
@@ -97,13 +97,13 @@ describe("local ask fallback", () => {
   });
 
   it("answers latest, highest, and a follow-up date from history", () => {
-    expect(answerLocally(dataset, "latest weekend")).toContain("735");
+    expect(answerLocally(dataset, "latest weekend")).toContain("738");
     expect(answerLocally(dataset, "highest weekend")).toMatch(/Highest counted weekend/);
     const follow = answerLocally(dataset, "what about volunteers there?", [
       { role: "user", content: "Easter 2025" },
       { role: "assistant", content: "prior" },
     ]);
-    expect(follow).toContain("1,313");
+    expect(follow).toContain("1,330");
   });
 });
 

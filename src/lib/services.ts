@@ -1,7 +1,18 @@
 import type { ExtraService, Slice, Weekend } from "./types";
 
 export function sliceHeadcount(slice: Slice): number {
-  return slice.elem + slice.prek + slice.nursery + slice.volunteer + slice.staff + (slice.guests ?? 0);
+  return (
+    slice.elem +
+    slice.prek +
+    slice.nursery +
+    slice.volunteer +
+    slice.staff +
+    (slice.guests ?? 0) +
+    (slice.elevateKids ?? 0) +
+    (slice.elevateVolunteers ?? 0) +
+    (slice.awanaCounted ?? 0) +
+    (slice.specialCounted ?? 0)
+  );
 }
 
 export function sliceKids(slice: Slice): number {
@@ -9,7 +20,18 @@ export function sliceKids(slice: Slice): number {
 }
 
 export function extraHeadcount(service: ExtraService): number {
-  return service.elem + service.prek + service.nursery + service.volunteer + service.staff + (service.guests ?? 0);
+  return (
+    service.elem +
+    service.prek +
+    service.nursery +
+    service.volunteer +
+    service.staff +
+    (service.guests ?? 0) +
+    (service.elevateKids ?? 0) +
+    (service.elevateVolunteers ?? 0) +
+    (service.awanaCounted ?? 0) +
+    (service.specialCounted ?? 0)
+  );
 }
 
 export function extraKids(service: ExtraService): number {

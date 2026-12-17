@@ -13,8 +13,8 @@ describe("data sources footer", () => {
     expect(html).toContain("SMCC-Kids");
     expect(html).toContain("General &gt; Attendance");
     expect(html).toContain("Ministry Platform");
-    expect(html).toContain("Elevate is tracked separately");
-    expect(html).toContain("kids, volunteers, staff, and guests");
+    expect(html).toContain("kids, volunteers, staff, Elevate, and guests");
+    expect(html).not.toContain("Elevate is tracked separately");
     expect(html).toContain("Dec 12–13, 2026");
   });
 

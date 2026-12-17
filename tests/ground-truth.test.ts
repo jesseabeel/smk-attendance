@@ -262,17 +262,34 @@ describe("SMK master workbook", () => {
     for (const weekend of dataset.weekends) {
       const shipped = shippedBySunday.get(weekend.sunday);
       expect(shipped, weekend.sunday).toBeTruthy();
-      // The workbook copy in the repo still keeps guests out of the grid. The shipped JSON counts them.
-      expect(shipped!.total, weekend.sunday).toBe(weekend.total + (shipped!.guests ?? 0));
+      // The workbook copy in the repo still marks guests and Elevate out of the grid.
+      // The shipped JSON counts both, and kids per volunteer stays on the room counts.
+      const countedExtra = (shipped!.guests ?? 0) + (shipped!.elevateKids ?? 0) + (shipped!.elevateVolunteers ?? 0);
+      expect(shipped!.total, weekend.sunday).toBe(weekend.total + countedExtra);
+      expect(shipped!.kids, weekend.sunday).toBe(weekend.kids);
+      expect(shipped!.volunteer, weekend.sunday).toBe(weekend.volunteer);
       expect(weekend.memo.parentsOtherAdults, weekend.sunday).toBe(shipped!.guests ?? 0);
+      expect(weekend.memo.elevateKids, weekend.sunday).toBe(shipped!.elevateKids ?? 0);
+      expect(weekend.memo.elevateVolunteers, weekend.sunday).toBe(shipped!.elevateVolunteers ?? 0);
     }
     const extra = committed.weekends.filter((weekend) => !dataset.weekends.some((item) => item.sunday === weekend.sunday));
     expect(extra.map((weekend) => weekend.sunday)).toEqual(["2026-12-13"]);
-    expect(extra[0]?.total).toBe(735);
+    expect(extra[0]?.total).toBe(738);
     expect(extra[0]?.guests).toBe(85);
-    const ytd = committed.weekends.filter((weekend) => weekend.year === 2026 && weekend.counted);
-    expect(ytd.reduce((sum, weekend) => sum + weekend.total, 0)).toBe(32929);
-    expect(ytd).toHaveLength(50);
+    expect(extra[0]?.elevateKids).toBe(3);
+    const countedYears = [2021, 2022, 2023, 2024, 2025, 2026] as const;
+    const expected = { 2021: 29270, 2022: 32886, 2023: 37905, 2024: 38414, 2025: 37510, 2026: 33461 };
+    for (const year of countedYears) {
+      const rows = committed.weekends.filter((weekend) => weekend.year === year && weekend.counted);
+      const total = rows.reduce((sum, weekend) => sum + weekend.total, 0);
+      expect(total, String(year)).toBe(expected[year]);
+      if (year === 2026) {
+        expect(rows).toHaveLength(50);
+        expect(total / rows.length).toBeCloseTo(669.2, 1);
+        expect(rows.find((weekend) => weekend.sunday === "2026-12-06")?.total).toBe(677);
+        expect(rows.find((weekend) => weekend.sunday === "2026-12-13")?.total).toBe(738);
+      }
+    }
     expect(committed.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value])).toEqual(
       dataset.anomalies.map((anomaly) => [anomaly.id, anomaly.category, anomaly.status, anomaly.date, anomaly.value]),
     );

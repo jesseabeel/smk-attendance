@@ -12,7 +12,7 @@ export function DataSources({ latest }: { latest: { saturday: string | null; sun
         <p>
           Years from 2021 on were compiled from those weekly reports. Where a report was missing, the weekend was filled from Ministry Platform. Corrections and notes are kept in the master workbook.
         </p>
-        <p>Year totals include kids, volunteers, staff, and guests. Elevate is tracked separately and is not included.</p>
+        <p>Year totals include kids, volunteers, staff, Elevate, and guests.</p>
         {latest ? <p>Last updated through the weekend of {formatWeekend(latest.saturday, latest.sunday)}.</p> : null}
       </div>
     </footer>

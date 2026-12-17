@@ -118,14 +118,14 @@ export function buildAskContext(dataset: Dataset): string {
   lines.push(`data rows: ${formatInt(dataset.dataRows)}`);
   lines.push(`counted weekends: ${counted.length}`);
   lines.push(`kept out of the official total: ${keptOut.length}`);
-  lines.push("Official total = Kids Elem + Kids PreK + Kids Nursery + Volunteer + Staff, in-grid only.");
+  lines.push("Official total = in-grid Kids Elem + Kids PreK + Kids Nursery + Volunteer + Staff + Elevate kids + Elevate leaders + guests. Kids per volunteer excludes Elevate.");
   lines.push("Service keys: sat5 = Saturday 5:00 PM, sun9 = Sunday 9:00 AM, sun1045 = Sunday 10:45 AM. Any other name is the actual service time on that weekend.");
   lines.push("");
   lines.push("STRUCTURAL RULES");
   lines.push("- Answer only from this pack. Do not invent a number that is not printed here.");
   lines.push("- Easter Sunday and some holiday weekends replace Sunday 9:00 AM and Sunday 10:45 AM with Sun 8:00 AM, Sun 9:30 AM, and Sun 11:00 AM. sun9=0 and sun1045=0 means those regular hours were not held. The children are in the named holiday services on that same line.");
   lines.push("- August 23, 2026: 3's rooms 111 and 113 moved from Preschool (Kids PreK) to Nursery. From that Sunday, threes count inside nursery. About 39 children a weekend (range 28–50). PreK looks lower and Nursery looks higher because of the move, not because the ministry suddenly shrank or grew.");
-  lines.push("- In-grid Parents/Other Adults count in the official total and are labeled Guests. Elevate kids, Elevate volunteers, out-of-grid guests, Midweek AWANA, special-event memos, and Christmas Eve services kept off the grid (christmasEveOffGrid) stay out of the total.");
+  lines.push("- In-grid rows count in the official total: kids, volunteers, staff, Elevate kids, Elevate leaders, and guests (Parents/Other Adults). Out-of-grid guests, Midweek AWANA, special-event memos, and Christmas Eve services kept off the grid stay out. Kids per volunteer does not include Elevate.");
   lines.push("- July 4th no-kids-service weekends are omitted entirely (not stored as zero): 2021-07-04, 2022-07-03, 2023-07-02. Kids stayed with parents. They are not gaps.");
   lines.push("- A weekend belongs to the month of its Sunday.");
   lines.push("- Blank is missing data, never a counted zero. A printed 0 means that category or service was held and nobody was in it, or the hour was not held (see holiday rule).");
@@ -191,7 +191,7 @@ export function buildAskContext(dataset: Dataset): string {
 
   lines.push("");
   lines.push("WEEKENDS one per line. Columns: sunday|saturday|flag|event|total|kids|elem|prek|nursery|threes|vol|staff|services|memo|notes|tags");
-  lines.push("Memo abbreviations: guests are in the official total. Not in the total: ek elevate kids, ev elevate volunteers, parentsOut, awana, special, xmasOffGrid.");
+  lines.push("Memo abbreviations: guests and in-grid Elevate are in the official total. Not in the total: parentsOut, awana, special, xmasOffGrid. ek/ev appear only when Elevate was kept out of the grid.");
   lines.push("sun9 = Sunday 9:00 AM, sun1045 = Sunday 10:45 AM, sat5 = Saturday 5:00 PM. A named time such as Sun 8:00 AM is the real hour. sun9=0 and sun1045=0 on a holiday means those regular hours were not held.");
   for (const weekend of dataset.weekends) lines.push(weekendLine(weekend));
 
